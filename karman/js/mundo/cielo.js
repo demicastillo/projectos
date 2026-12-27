@@ -63,7 +63,7 @@ export function instalarAire() {
   C.fog_pars_vertex = `#ifdef USE_FOG\n${GLSL_AIRE}\nvarying vec3 vAireT; varying vec3 vAireL; varying float vLejos;\n#endif`;
   C.fog_vertex = `#ifdef USE_FOG\n aireEntre((vec4(mvPosition.xyz, 0.) * viewMatrix).xyz, cameraPosition.y, vAireT, vAireL); vLejos = length(mvPosition.xyz);\n#endif`;
   C.fog_pars_fragment = `#ifdef USE_FOG\n varying vec3 vAireT; varying vec3 vAireL; varying float vLejos; uniform float uAlto;\n#endif`;
-  C.opaque_fragment += `\n#ifdef USE_FOG\n if (uAlto > .001 && vLejos > 2500. && uAlto > fract(52.9829 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711, .00584))))) discard;\n gl_FragColor.rgb = gl_FragColor.rgb * vAireT + vAireL;\n#endif\n`;
+  C.opaque_fragment += `\n#ifdef USE_FOG\n if (uAlto > .001 && vLejos > 2500. && uAlto > fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453)) discard;\n gl_FragColor.rgb = gl_FragColor.rgb * vAireT + vAireL;\n#endif\n`;
   C.fog_fragment = '';
 }
 // Engancha los datos del aire a un material y permite tocar su código.
@@ -181,7 +181,7 @@ export class Cielo {
   // Recalcula la tabla del cielo si cambió bastante la altura del ojo. Lo hace de a pocas filas por cuadro para no trabar.
   actualizar(y) {
     if (this.pend) { this.filas(this.pend.y, this.pend.j, Math.min(NE, this.pend.j + 5)); this.pend.j += 5; if (this.pend.j >= NE) { const h = this.pend.y; this.pend = null; this.cerrar(h); return true; } return false; }
-    y = Math.max(20, y);
+    y = Math.min(60e3, Math.max(20, y));
     if (this.alturaTabla !== null && Math.abs(y - this.alturaTabla) < Math.max(150, this.alturaTabla * 0.08)) return false;
     const primera = this.alturaTabla === null; this.alturaTabla = y;
     if (!primera) { this.pend = { y, j: 0 }; return false; }
@@ -226,7 +226,7 @@ export class Cielo {
   // Sol y cielo según cuánta nube hay encima. Al atravesar la capa se despeja.
   mezclar(y) {
     U.uAlto.value = THREE.MathUtils.smoothstep(y, 17000, 30000);
-    const cub = this.tiempo.cubierto * (1 - THREE.MathUtils.smoothstep(y, TECHO[0], TECHO[1])), s = U.uSol.value, S = this.sol0, A = this.amb0; U.uNublado.value = cub;
+    const cub = this.tiempo.cubierto * (1 - THREE.MathUtils.smoothstep(y, TECHO[0], TECHO[1])), s = U.uSol.value, S = this.sol0, A = this.amb0.map((v) => Math.max(v, 0.012)); U.uNublado.value = cub;
     const lum = (A[0] + A[1] + A[2]) / 3 + (S[0] + S[1] + S[2]) / 3 * 0.055 * Math.max(0.12, s.y), g = this.hora.noche ? [0.75, 0.92, 1.2] : [0.95, 1, 1.07], G = g.map((v) => v * lum * 0.92); U.uGris.value.set(...G);
     const d = 1 - 0.955 * cub, t = S.map((v) => v * d); U.uColSol.value.setRGB(...t); const m = Math.max(...t, 1e-5); this.luz.color.setRGB(t[0] / m, t[1] / m, t[2] / m); const nc = this.hora.noche ? 2.6 : 1; this.luz.intensity = m * 0.22 * nc;
     const a = A.map((v, c) => v + (G[c] * 0.95 - v) * cub); this.colorAmbiente = a; const ma = Math.max(...a); this.ambiente.color.setRGB(a[0] / ma, a[1] / ma, a[2] / ma); this.ambiente.intensity = ma * 1.35 * nc;
