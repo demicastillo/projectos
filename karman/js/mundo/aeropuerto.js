@@ -96,14 +96,14 @@ export class Aeropuertos {
           bl = max(bl, caja(abs(z), A - 1.4, A - .5, fz)); bl = max(bl, caja(u, 0., 1.8, fx) * step(abs(z), A));
           vec2 q = vec2(zz / 13. + .5, (u - 48.) / 20.); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) bl = max(bl, texture2D(tNum, vec2((x < L * .5 ? 0. : .5) + (1. - q.x) * .5, q.y)).r);
           bl *= .92 - .30 * smoothstep(.35, .9, n2.b) - .35 * smoothstep(.52, .8, g); bl *= 1. - goma * .6; c = mix(c, vec3(.74, .73, .69), bl);` : `
-          vec3 c = mix(vec3(.16, .19, .055), vec3(.25, .22, .085), n1.r) * (.6 + .7 * g); float hu = exp(-pow((abs(z) - 1.8) / .8, 2.)); c = mix(c, vec3(.20, .145, .085), hu * .55 * smoothstep(.3, .6, n1.g)); borde *= .8;`}
+          vec3 c = mix(vec3(.19, .215, .045), vec3(.33, .27, .075), n1.r) * (.6 + .7 * g); float hu = exp(-pow((abs(z) - 1.8) / .8, 2.)); c = mix(c, vec3(.20, .145, .085), hu * .55 * smoothstep(.3, .6, n1.g)); borde *= .8;`}
           ${p.tipo === 'asfalto' ? 'gAgua = uMojado * (.42 + .58 * smoothstep(.50, .74, n1.r * .55 + n2.g * .30 + n2.r * .15));' : ''}
           c *= 1. - uMojado * .42; float nv = uNevado * smoothstep(.40, .62, n2.r * .5 + n1.b * .3 + .25 * smoothstep(3., A, abs(z)) + (g - .5) * .25 - .12 * exp(-pow((abs(z) - 2.) / .7, 2.))); c = mix(c, vec3(.74, .79, .87) * (.85 + .3 * g), nv * .92); gAgua *= 1. - nv;
           diffuseColor = vec4(c, borde); }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .20, gAgua);')
         .replace('#include <normal_fragment_maps>', 'if (gAgua > .1) { vec2 o = texture2D(tGrano, vL.xz / 1.7 + uTiempo * .9).rg - .5; normal = normalize(normal + (viewMatrix * vec4(o.x, 0., o.y, 0.)).xyz * .10 * gAgua); }');
     });
-    const o = new THREE.Mesh(geo, m); o.receiveShadow = true; o.renderOrder = 2; return o;
+    m.clave = p.id; const o = new THREE.Mesh(geo, m); o.receiveShadow = true; o.renderOrder = 2; return o;
   }
   plataforma(geo) {
     const m = conAire(new THREE.MeshStandardMaterial({ roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), (s) => {

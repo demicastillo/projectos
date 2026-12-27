@@ -74,10 +74,10 @@ export class Precipitacion {
     this.u = { uD: { value: this.d }, uV: { value: new THREE.Vector3() }, uCaja: { value: new THREE.Vector3(70, 40, 46) }, uNieve: { value: 0 }, uTiempo: U.uTiempo, uAmb: { value: new THREE.Vector3() }, uCentro: { value: new THREE.Vector3() } };
     this.o = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: this.u,
       vertexShader: `attribute vec4 s; uniform vec3 uD, uV, uCaja, uCentro; uniform float uNieve, uTiempo; varying vec2 v; varying float vA;
-        void main(){ vec3 p = fract(s.xyz + uD / uCaja) - .5; p *= uCaja; p.x += uNieve * sin(uTiempo * 1.3 + s.w * 40.) * .6; p += uCentro; vec4 a = viewMatrix * vec4(p, 1.); vec4 b = viewMatrix * vec4(p - uV * mix(.030, .012, uNieve), 1.);
-          vec2 d = b.xy - a.xy; float l = max(length(d), .001); vec2 t = d / l, n = vec2(-t.y, t.x); float an = mix(.0011 + .0005 * s.w, .0030 + .0034 * s.w, uNieve) * max(-a.z, 5.); l = max(l, an); a.xy += n * position.x * an + t * (position.y - uNieve * .5) * l; v = vec2(position.x + .5, position.y);
-          vA = smoothstep(3., 9., -a.z) * mix(.30, .85, uNieve) * (.4 + .6 * s.w) * (1. - smoothstep(.40, .5, abs(fract(s.x + uD.x / uCaja.x) - .5))); gl_Position = projectionMatrix * a; }`,
-      fragmentShader: `uniform vec3 uAmb; uniform float uNieve; varying vec2 v; varying float vA; void main(){ float k = smoothstep(.5, .1, abs(v.x - .5)) * smoothstep(0., .15, v.y) * smoothstep(1., .85, v.y); gl_FragColor = vec4(uAmb * mix(1.5, 1.7, uNieve), k * vA);
+        void main(){ vec3 p = fract(s.xyz + uD / uCaja) - .5; p *= uCaja; p.x += uNieve * sin(uTiempo * 1.3 + s.w * 40.) * .6; p += uCentro; vec4 a = viewMatrix * vec4(p, 1.); vec4 b = viewMatrix * vec4(p - uV * mix(.036, .012, uNieve), 1.);
+          vec2 d = b.xy - a.xy; float l = max(length(d), .001); vec2 t = d / l, n = vec2(-t.y, t.x); float an = mix(.0014 + .0007 * s.w, .0030 + .0034 * s.w, uNieve) * max(-a.z, 5.); l = max(l, an); a.xy += n * position.x * an + t * (position.y - uNieve * .5) * l; v = vec2(position.x + .5, position.y);
+          vA = smoothstep(3., 9., -a.z) * mix(.62, .85, uNieve) * (.4 + .6 * s.w) * (1. - smoothstep(.40, .5, abs(fract(s.x + uD.x / uCaja.x) - .5))); gl_Position = projectionMatrix * a; }`,
+      fragmentShader: `uniform vec3 uAmb; uniform float uNieve; varying vec2 v; varying float vA; void main(){ float k = smoothstep(.5, .1, abs(v.x - .5)) * smoothstep(0., .15, v.y) * smoothstep(1., .85, v.y); gl_FragColor = vec4(uAmb * mix(2.3, 1.7, uNieve), k * vA);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` })); this.o.frustumCulled = false; this.o.renderOrder = 7; this.o.visible = false; escena.add(this.o);

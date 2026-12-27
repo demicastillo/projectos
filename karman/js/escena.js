@@ -28,10 +28,18 @@ export class Escena {
     const s = this.s = new THREE.Scene(); s.fog = new THREE.Fog(0xffffff, 1, 2);
     this.camara = new Camara(); this.cielo = new Cielo(r, s); this.terreno = new Terreno(s, tex, calidad, r); this.nubes = new Nubes(s, tex.nubes, calidad.nubes); this.aero = new Aeropuertos(s, tex);
     this.part = new Particulas(s, tex.humo, calidad.particulas); this.vida = new Vida(s, this.part); this.lluvia = new Precipitacion(s, calidad.gotas || 1100); this.estelas = [new Estela(s), new Estela(s)];
-    this.modelo = crearP51(tex); this.modelo.raiz.traverse((o) => { if (o.material) o.material.fog = false; }); s.add(this.modelo.raiz); this.disco(); this.llamas(tex.humo); this.restos = [];
-    this.ponerHora(HORAS.tarde); this.escala = 1; this.q1 = new THREE.Quaternion(); this.q2 = new THREE.Quaternion();
+    this.modelo = crearP51(tex); this.modelo.raiz.traverse((o) => { if (o.material) o.material.fog = false; }); s.add(this.modelo.raiz); this.tenir(); this.disco(); this.llamas(tex.humo); this.restos = [];
+    this.escala = 1; this.q1 = new THREE.Quaternion(); this.q2 = new THREE.Quaternion();
   }
   ponerHora(h, t = TIEMPOS.despejado) { ponerPiso(t); this.cielo.ponerHora(h, t); this.terreno.xReflejo = null; }
+  // La pintura del taller: todo lo rojo del avión toma el color elegido, de la trompa a la cola
+  tenir() {
+    this.pint = { uNuevo: { value: new THREE.Color(0xb3200e) }, uViejo: { value: new THREE.Color(0xb3200e) }, uFrente: { value: -9 } }; const M = this.modelo.M; M.pintura.color.set(0xffffff);
+    for (const m of [M.piel, M.ala, M.pintura]) { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.pint); s.vertexShader = 'varying vec3 vMundoP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMundoP = (modelMatrix * vec4(position, 1.)).xyz;');
+      s.fragmentShader = 'varying vec3 vMundoP; uniform vec3 uNuevo, uViejo; uniform float uFrente;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        { vec3 q = diffuseColor.rgb; float k = ${m === M.pintura ? '1.' : 'smoothstep(.10, .30, q.r - max(q.g, q.b) * 1.6)'}; float b = ${m === M.pintura ? '1.' : 'clamp(q.r / .38, 0., 1.35)'}; float f = uFrente > -8. ? smoothstep(uFrente - .06, uFrente + .06, vMundoP.x + sin(vMundoP.y * 9.) * .05) : 1.; diffuseColor.rgb = mix(q, mix(uViejo, uNuevo, f) * b, k); }`); }; m.customProgramCacheKey = () => (m === M.pintura ? 'pintura' : 'piel'); }
+  }
+  pintar(c, x = null) { if (x === null) { this.pint.uNuevo.value.set(c); this.pint.uViejo.value.set(c); this.pint.uFrente.value = -9; } else { this.pint.uViejo.value.copy(this.pint.uNuevo.value); this.pint.uNuevo.value.set(c); this.pint.uFrente.value = x; } }
   // Hélice girando: disco difuso con las palas insinuadas
   disco() {
     const g = new THREE.CircleGeometry(1.7, 48); g.rotateY(Math.PI / 2);
@@ -57,8 +65,16 @@ export class Escena {
     for (let i = 0; i < 400; i++) { this.terreno.actualizar(this.camara.c, a.y, 14); total = Math.max(total, this.terreno.cola.length); avance?.(1 - this.terreno.cola.length / Math.max(1, total)); if (!this.terreno.cola.length) break; await new Promise((ok) => setTimeout(ok, 0)); }
   }
 
+  // Lo que se ve por el portón del hangar: el mismo campo, desde la cámara de adentro
+  fondo(cam, corre, dt, viento, t, a) {
+    U.uTiempo.value = t % 4000; U.uSoplo.value = viento; const c = this.camara.c; c.position.copy(cam.position).add(corre); c.quaternion.copy(cam.quaternion); c.aspect = cam.aspect; c.fov = cam.fov; c.near = 6; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    this.cielo.actualizar(c.position.y); this.cielo.mezclar(c.position.y); const amb = this.cielo.colorAmbiente;
+    this.part.actualizar(dt, c, amb, viento, suelo); this.lluvia.actualizar(dt, this.cielo.tiempo.cae, c, 26, 0, 0, viento, amb); this.terreno.actualizar(c, c.position.y); this.terreno.colorAgua(amb); this.terreno.pasto.actualizar(c.position.x, 0, 24); this.nubes.actualizar(c, dt, amb, viento * 1.4); this.aero.actualizar(t, viento, a); this.vida.actualizar(dt, t, a, viento, amb);
+    this.estelas.forEach((e) => { e.o.visible = false; }); this.r.render(this.s, c);
+  }
+
   dibujar(a, dt, viento, t) {
-    U.uTiempo.value = t % 4000; U.uSoplo.value = viento; const m = this.modelo, C = this.camara;
+    U.uTiempo.value = t % 4000; U.uSoplo.value = viento; const m = this.modelo, C = this.camara; if (C.c.near === 6) C.tamano(this.w, this.h);
     C.colocar(a, suelo, false, dt); this.cielo.actualizar(C.c.position.y); this.cielo.mezclar(C.c.position.y); const amb = this.cielo.colorAmbiente;
     this.ubicar(a); m.raiz.visible = !a.estrellado;
     m.actualizar(a, dt);

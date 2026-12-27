@@ -42,7 +42,7 @@ export function instalarAire() {
 }
 // Engancha los datos del aire a un material y permite tocar su código.
 export function conAire(mat, cambio) {
-  mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); if (cambio) cambio(s); };
+  mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); if (cambio) cambio(s); }; mat.customProgramCacheKey = () => `aire${cambio || ''}${mat.clave || ''}`; // sin esto, dos materiales parecidos comparten dibujo
   return mat;
 }
 

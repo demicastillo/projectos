@@ -36,7 +36,7 @@ export function altura(x, z, detalle = 7) {
   const enLago = paso(0, 420, orilla - z) * (1 - paso(-300, 700, lejana - z));
   h = h + (AGUA - 26 - h) * enLago;
   // Penínsulas e islas
-  if (enLago > 0.1) { const i = fbm(x / 1500 + 9, z / 1300, Math.min(5, detalle)); h += enLago * paso(0.20, 0.42, i) * 90; }
+  if (enLago > 0.1) { const i = fbm(x / 1500 + 9, z / 1300, Math.min(5, detalle)); const k = Math.max(0, i - 0.2); if (k > 0) h += enLago * (paso(0, 0.16, k) * 40 + k * 95 + paso(0.02, 0.3, k) * (crestas(x / 620 + 3, z / 540, Math.min(4, detalle)) * 62 - 12)); }
   // Cordillera
   const m = paso(-400, 9000, lejana - z);
   if (m > 0) {

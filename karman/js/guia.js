@@ -22,9 +22,9 @@ export class Guia {
   paso(a, dt, girando) {
     this.t += dt; const T = this.txt, sig = () => { this.e++; this.t = 0; }, h = a.alturaRuedas, p = PISTAS[0];
     switch (this.e) {
-      case 0: if (a.mando.acelerador > 0.85) sig(); return { texto: 'Subí el motor a fondo con el pulgar izquierdo' };
-      case 1: if (!a.enSuelo) sig(); if (a.ias > 46) return { texto: `¡Ahora! ${T.tirar} para despegar` }; return { texto: a.ias > 28 ? 'Dejalo correr hasta 170 km/h' : 'El motor empuja. Dejalo correr' };
-      case 2: if (a.enSuelo && a.ias < 40) this.e = 1; if (a.mando.tren === 0) sig(); return h > 8 ? { texto: 'Estás volando. Guardá el tren', boton: '#b-tren' } : { texto: `${T.tirar}, suave` };
+      case 0: if (a.mando.acelerador > 0.85) sig(); return { texto: 'Pulgar izquierdo hacia arriba: motor a fondo' };
+      case 1: if (!a.enSuelo) sig(); if (a.ias > 46) return { texto: `¡Ahora! ${T.tirar}` }; return { texto: a.ias > 28 ? 'Dejalo correr hasta 170 km/h' : 'El motor empuja. Dejalo correr' };
+      case 2: if (a.enSuelo && a.ias < 40) this.e = 1; if (a.mando.tren === 0) sig(); return h > 8 ? { texto: 'Estás volando. Guardá el tren', boton: '#b-tren' } : { texto: `${T.tirarCorto}, suave` };
       case 3: if (h > 330) sig(); return { texto: a.gama < 0.05 ? `Subí hasta 350 metros: ${T.tirar.toLowerCase()}` : 'Bien. Subí hasta 350 metros' };
       case 4: if (Math.abs(a.gama) < 0.05 && this.t > 2.5) sig(); return { texto: `Nivelá: ${T.empujar.toLowerCase()} hasta quedar derecho` };
       case 5: if (a.vx < 0 || girando) { this.e = 7; this.t = 0; } else if (a.x > 9800 && a.ias > 107) sig(); return { texto: a.x > 9800 ? 'Juntá velocidad: motor a fondo, nivelado' : this.t < 6 ? 'Soltá la palanca: el avión mantiene el rumbo' : 'Alejate un poco para poder volver con tiempo' };
@@ -38,10 +38,14 @@ export class Guia {
   }
 }
 
-export const CAUSAS = {
-  agua: ['Al agua', 'El lago no perdona: a esa velocidad es como pegar contra cemento. Mirá la altura en el reloj del medio.'], capotaje: ['Se clavó de trompa', 'Si frenás fuerte con la cola levantada, el avión se da vuelta. Dejá que baje la cola y después frená.'],
-  ala: ['Tocó con un ala', 'Estabas girando muy cerca del piso. El medio tonel necesita altura.'], nariz: ['Pegó de nariz', 'Bajabas demasiado empinado. Levantá la nariz antes, con más altura y un poco de motor.'], otro: ['Golpe muy fuerte', 'Llegaste bajando muy rápido. Acercate a 195 km/h y bajá a menos de 3 metros por segundo.'],
+// Después de volver atrás: qué probar distinto
+export const CONSEJOS = {
+  agua: 'Mirá la altura antes de bajar la nariz', capotaje: 'Esperá a que baje la cola y recién ahí frená', ala: 'Para girar panza arriba hace falta más altura', nariz: 'Levantá la nariz antes, con un poco de motor', helice: 'Frená con la cola apoyada', alaRota: 'Más suave: a esta velocidad el ala no aguanta', otro: 'Llegá bajando a menos de 3 metros por segundo',
 };
+// El pulgar fantasma: muestra el gesto hasta que lo hacés. 'i+' = izquierdo hacia arriba, 'd-' = derecho hacia abajo
+export function dedoDe(g, a, ctl) {
+  const ya = performance.now(), G = ya - ctl.usoG < 1200, P = ya - ctl.usoP < 1200, tira = ctl.invertida ? 'd+' : 'd-', empuja = ctl.invertida ? 'd-' : 'd+'; if (g.e === 0) return G ? null : 'i+'; if (g.e === 1 && a.ias > 46) return P ? null : tira; if (g.e === 3 && a.gama < 0.05 && g.t > 2) return P ? null : tira; if (g.e === 4 && a.gama > 0.06 && g.t > 2) return P ? null : empuja; if (g.e === 8 && a.mando.acelerador > 0.1 && g.t > 1.5) return G ? null : 'i-'; return null;
+}
 
 // Nota: cuánto golpeó, dónde tocó, a qué velocidad y si rebotó
 export function nota(ap, a) {

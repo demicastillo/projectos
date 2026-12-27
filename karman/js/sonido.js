@@ -9,7 +9,7 @@ export class Sonido {
     if (this.c) { this.c.resume?.(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { this.c = new AC({ latencyHint: 'interactive' }); } catch { return; } const c = this.c; this.sr = c.sampleRate; c.resume?.();
     this.sal = c.createGain(); this.sal.gain.value = 0.8; this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 6; this.comp.attack.value = 0.002; this.sal.connect(this.comp).connect(c.destination);
-    this.fx = c.createGain(); this.fx.connect(this.sal); this.mus = c.createGain(); this.mus.gain.value = 0; this.mus.connect(this.sal);
+    this.fx = c.createGain(); this.fx.connect(this.sal); this.mus = c.createGain(); this.mus.gain.value = 0; this.directo = c.createGain(); this.mus.connect(this.directo).connect(this.sal);
     this.ruidoB = this.ruido(3); this.eco = c.createConvolver(); this.eco.buffer = this.sala(2.6); const ge = c.createGain(); ge.gain.value = 0.5; this.eco.connect(ge).connect(this.fx);
     // Motor
     this.motor = c.createGain(); this.motor.gain.value = 0; this.filtro = c.createBiquadFilter(); this.filtro.type = 'lowpass'; this.filtro.frequency.value = 1500; this.motor.connect(this.filtro).connect(this.fx);
@@ -18,7 +18,7 @@ export class Sonido {
     this.silbo = c.createOscillator(); this.silbo.type = 'triangle'; this.gSilbo = c.createGain(); this.gSilbo.gain.value = 0; this.silbo.connect(this.gSilbo).connect(this.fx); this.silbo.start();
     // Aire, ruedas y servos
     this.viento = this.capa('bandpass', 500, 0.5); this.bufeo = this.capa('lowpass', 95, 1.2); this.rueda = this.capa('lowpass', 260, 0.8); this.servo = this.tono('sawtooth', 210, 700); this.bocina = this.tono('square', 415, 1500);
-    this.pulso = 0; this.listo = true; this.musica();
+    this.pulso = 0; this.listo = true; if (this.apagado) this.sal.gain.value = 0; this.musica(); this.alArrancar?.();
   }
   buffer(seg) { const b = this.c.createBuffer(1, Math.floor(seg * this.sr), this.sr); return [b, b.getChannelData(0)]; }
   ruido(seg) { const [b, d] = this.buffer(seg); let u = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; u = 0.55 * u + 0.45 * w; d[i] = u * 1.3; } const n = 2000; for (let i = 0; i < n; i++) d[i] = d[i] * i / n + d[d.length - n + i] * (1 - i / n); return b; }
@@ -40,7 +40,7 @@ export class Sonido {
   a(p, v, k = 0.05) { p.setTargetAtTime(v, this.c.currentTime, k); }
 
   actualizar(a, dt, al) {
-    if (!this.listo) return; const vivo = !a.estrellado, rpm = Math.max(1, a.rpm), pot = lim(a.potencia, 0, 1.2), ias = Math.max(0, a.ias), lejos = 30 / Math.max(22, this.camDist), tapa = lim(lejos * 1.3, 0.25, 1.15);
+    if (!this.listo) return; const vivo = !a.estrellado && !this.adentro, rpm = Math.max(1, a.rpm), pot = lim(a.potencia, 0, 1.2), ias = Math.max(0, a.ias), lejos = 30 / Math.max(22, this.camDist), tapa = lim(lejos * 1.3, 0.25, 1.15);
     const on = vivo && a.kW > 5 ? 1 : 0; this.a(this.motor.gain, on * (0.30 + 0.42 * pot) * tapa, on ? 0.08 : 0.02); this.a(this.filtro.frequency, 700 + 2600 * pot * pot + 900 * pot * tapa, 0.1);
     let w = this.tomas.map((t, i) => { const l = i ? REG[i - 1] : 0, r = REG[i + 1] ?? 9e9, c = t.r; return rpm <= c ? (i === 0 ? 1 : lim((rpm - l) / (c - l), 0, 1)) : i === 2 ? 1 : lim((r - rpm) / (r - c), 0, 1); });
     this.tomas.forEach((t, i) => { this.a(t.s.playbackRate, lim(rpm / t.r, 0.3, 2), 0.04); this.a(t.g.gain, Math.sqrt(w[i]) * (i === 0 ? 0.95 : 0.8)); });
@@ -51,7 +51,7 @@ export class Sonido {
     const mt = Math.abs(a.tren - a.mando.tren) > 0.01 && !a.roto.tren, mf = Math.abs(a.flaps - a.d.flaps[a.mando.flaps]) > 0.3 && !a.roto.flaps; this.a(this.servo.g.gain, vivo && (mt || mf) ? 0.022 : 0, 0.03); this.a(this.servo.s.frequency, mt ? 236 : 305, 0.1); if (this._mt && !mt && vivo) this.golpe(0.5, 90); this._mt = mt;
     this.pulso += dt; const b = al === 'tren' ? 1 : al === 'veloc' ? (this.pulso % 0.24 < 0.12 ? 1 : 0) : 0; this.a(this.bocina.g.gain, vivo ? b * 0.035 : 0, 0.008); this.bocina.s.frequency.value = al === 'veloc' ? 760 : 415;
     if (suelo && a.x !== undefined) { const j = Math.floor(a.x / 7.5); if (j !== this._j && Math.abs(a.vx) > 3) { this._j = j; if (a.alturaRuedas < 0.3 && a.rueda.principal.toca) this.golpe(0.10 + suelo * 0.12, 70); } }
-    this.nMus = this.musicaSi ? (this.menu ? 0.5 : a.enSuelo || a.altura < 250 ? 0 : 0.16) : 0; this.a(this.mus.gain, this.nMus, 1.4);
+    this.a(this.directo.gain, this.adentro ? 0 : 1, 0.2); if (this.adentro) { this.a(this.viento.g.gain, 0.012 + 0.03 * (this.soplo || 0), 0.5); this.a(this.viento.fl.frequency, 240, 0.5); } this.nMus = this.adentro ? (this.sintonia > 0.02 ? 1.1 : 0) : this.musicaSi ? (a.enSuelo || a.altura < 250 ? 0 : 0.16) : 0; this.a(this.mus.gain, this.nMus, 1.4);
   }
   rafaga(dur, tipo, f0, f1, vol, demora = 0, eco = 0, q = 0.8) { if (!this.listo) return; const c = this.c, t = c.currentTime + demora, s = c.createBufferSource(); s.buffer = this.ruidoB; s.loop = true; const fl = c.createBiquadFilter(); fl.type = tipo; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(fl).connect(g).connect(this.fx); if (eco) { const e = c.createGain(); e.gain.value = eco; g.connect(e).connect(this.eco); } s.start(t, Math.random() * 2); s.stop(t + dur + 0.05); }
   golpe(vol, f = 80, demora = 0) { if (!this.listo) return; const c = this.c, t = c.currentTime + demora, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f * 1.8, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.14); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2); o.connect(g).connect(this.fx); o.start(t); o.stop(t + 0.22); }
@@ -71,5 +71,9 @@ export class Sonido {
       if (k === 0) for (const m of ac.slice(2, 5)) { const o = this.c.createOscillator(), g = this.c.createGain(); o.type = 'sine'; o.frequency.value = hz(m) * (1 + (Math.random() - .5) * .004); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.9); g.gain.linearRampToValueAtTime(0, t + 2.6); o.connect(g).connect(this.mus); o.start(t); o.stop(t + 2.7); }
       t += 0.31 + (k === 2 || k === 5 ? 0.02 : 0); i++; } setTimeout(sig, 180); }; sig();
   }
-  silenciar(si) { if (this.listo) this.a(this.sal.gain, si ? 0 : 0.8, 0.03); }
+  silenciar(si) { this.callado = si; if (this.listo) this.a(this.sal.gain, si || this.apagado ? 0 : 0.8, 0.03); }
+  hoja() { this.rafaga(0.22, 'bandpass', 1400, 4200, 0.10, 0, 0.1, 0.9); }
+  tiza() { for (let i = 0; i < 3; i++) this.rafaga(0.06, 'bandpass', 3200 + Math.random() * 900, 2600, 0.07, i * 0.07, 0.1, 3); }
+  sello() { this.golpe(0.5, 95); this.rafaga(0.08, 'lowpass', 1800, 500, 0.3); }
+  soplete(seg) { this.rafaga(seg, 'highpass', 2600, 3400, 0.07, 0, 0.1); }
 }
