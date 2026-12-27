@@ -348,7 +348,10 @@ def exportar(ob, por, uv, pl):
     cab = json.dumps(dict(n=len(u), t=len(inv), lo=lo.tolist(), hi=hi.tolist(), ancho=4 if len(u) > 65535 else 2, hojas=hojas, avion=LUGAR, lamparas=np.round(LUCES + LUCES2, 3).tolist(), porton=[9.6, 6.0, Z0])).encode(); cab += b' ' * (-len(cab) % 4)
     with open(os.path.join(R, 'hangar.bin'), 'wb') as f:
         f.write(struct.pack('<I', len(cab))); f.write(cab); f.write(u[:, :4].astype('<u2').tobytes()); f.write(u[:, 4:8].astype('i1').tobytes()); f.write(np.concatenate([u[:, 8:11], u[:, :1] * 0 + 255], 1).astype('u1').tobytes()); f.write(u[:, 11:13].astype('<u2').tobytes()); f.write(inv.astype('<u4' if len(u) > 65535 else '<u2').tobytes())
-    print('hangar.bin', os.path.getsize(os.path.join(R, 'hangar.bin')) // 1024, 'KB')
+    import base64, json  # en texto: así viaja igual que el resto de los archivos del juego
+    crudo = os.path.join(R, 'hangar.bin'); b = open(crudo, 'rb').read(); os.remove(crudo)
+    with open(os.path.join(R, 'hangar.json'), 'w') as f: json.dump({'mallas': base64.b64encode(b).decode()}, f)
+    print('hangar.json', len(b) // 1024, 'KB')
 
 def hornear(muestras, lado):
     from PIL import Image; from scipy import ndimage as nd; import time

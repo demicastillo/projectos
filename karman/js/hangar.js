@@ -8,7 +8,7 @@ const TOPES = { cielo: 1, sol: 0.953, lamparas: 0.515 };    // los imprime hanga
 const V3 = (a) => new THREE.Vector3(...a), lim = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export async function cargarHangar(avance) {
-  const l = new THREE.TextureLoader(), b = fetch('recursos/hangar.bin').then((r) => { if (!r.ok) throw new Error('hangar'); return r.arrayBuffer(); });
+  const l = new THREE.TextureLoader(), b = fetch('recursos/hangar.json').then((r) => { if (!r.ok) throw new Error('hangar'); return r.json(); }).then((d) => Uint8Array.from(atob(d.mallas), (q) => q.charCodeAt(0)).buffer);
   const T = {}; await Promise.all(Object.keys(TOPES).map(async (k) => { const t = await l.loadAsync(`recursos/hangar-${k}.webp`); t.anisotropy = 2; T[k] = t; avance?.(); })); return { bin: await b, T };
 }
 function leerMalla(bin) {
