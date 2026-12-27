@@ -209,7 +209,7 @@ export class Avion {
       const orden = hay ? Math.max(0.04, m.acelerador) : 0; this.potencia += lim(orden - this.potencia, -0.45 * dt, (0.10 + 0.32 * this.potencia) * dt); const M = Math.min(1.1, this.mach);
       T = tabla(d.empuje, Math.max(0, this.y)) * (d.motores - (this.motorMuerto || 0)) * Math.pow(Math.max(0, this.potencia), 1.5) * (1 - 0.28 * M + 0.22 * M * M) * (1 - 0.75 * this.dano.motor); this.flujo = hay ? (T + 0.04 * d.empuje[0][1]) * d.consumoReactor : 0; this.rpm = mezcla(0, d.rpmMax, 0.25 + 0.75 * this.potencia) * (hay ? 1 : 0.2);
     } else if (d.tipoMotor === 'cohete') {
-      const orden = this.motorTrabado ? 1 : hay && m.acelerador > 0.05 ? Math.max(0.3, m.acelerador) : 0; this.potencia += (orden - this.potencia) * Math.min(1, dt * 5); if (!hay) this.potencia = 0; T = d.empuje[0][1] * this.potencia * (1 + 0.16 * (1 - this.aire.p / 101325)); this.flujo = T / (d.impulso * G0); this.rpm = this.potencia * d.rpmMax;
+      const orden = this.motorTrabado ? 1 : hay && m.acelerador > 0.05 ? Math.max(0.3, m.acelerador) : 0; this.potencia += (orden - this.potencia) * Math.min(1, dt * 5); if (!hay) this.potencia = 0; T = d.empuje[0][1] * (this.camaras ?? 1) * this.potencia * (1 + 0.16 * (1 - this.aire.p / 101325)); this.flujo = T / (d.impulso * G0); this.rpm = this.potencia * d.rpmMax;
     } else { this.potencia = 0; this.flujo = 0; this.rpm = 0; }
     if (this.flujo && hay) { this.combustible = Math.max(0, this.combustible - this.flujo * dt * (this.factorConsumo ?? 1)); if (this.combustible === 0) this.eventos.push({ tipo: 'sinCombustible' }); }
     this.kW = T / 100; this.vi = 0; this.temperatura += (70 + 40 * this.potencia - this.temperatura) * dt / 40; return this.empuje = T;
@@ -454,7 +454,7 @@ export class Avion {
     this.eventos.push({ tipo: 'choque', causa, v, x: this.x, y: this.y, vx: this.vx, vy: this.vy });
   }
 
-  limites(dt) {
+  limites(dt) { if (this.inmune) return;
     const d = this.d, ias = this.ias;
     if (!this.roto.ala && !this.enSuelo) {
       if (!this.asistido && (this.nzAero > d.gUltimo * (1 - 0.45 * this.dano.ala) || this.nzAero < d.gUltimoNeg)) this.romperAla('g');
@@ -479,7 +479,7 @@ export class Avion {
     }
   }
 
-  romperAla(porque) {
+  romperAla(porque) { if (this.inmune) return;
     if (this.roto.ala) return;
     this.roto.ala = true; this.phiObjetivo += PI * 6 * (Math.random() < 0.5 ? 1 : -1);
     this.eventos.push({ tipo: 'alaRota', porque });

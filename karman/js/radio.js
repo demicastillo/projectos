@@ -9,16 +9,17 @@ export class Voces {
   // Radio de avión: banda angosta, un poco saturada, con soplido y el chasquido del botón
   canal() {
     if (this.en) return this.en; const c = this.s.c, n = (t, f, q) => { const x = c.createBiquadFilter(); x.type = t; x.frequency.value = f; x.Q.value = q; return x; }, e = c.createGain(), w = c.createWaveShaper(), cu = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cu[i] = Math.tanh(x * 1.1) / Math.tanh(1.1); } w.curve = cu;
-    const sal = c.createGain(); sal.gain.value = 1.15; e.connect(n('highpass', 300, 0.7)).connect(n('peaking', 1700, 0.9)).connect(w).connect(n('lowpass', 4200, 0.7)).connect(sal).connect(this.s.sal); e.gain.value = 1;
+    const sal = c.createGain(); sal.gain.value = 1.15; e.connect(n('highpass', 300, 0.7)).connect(n('peaking', 1700, 0.9)).connect(w).connect(n('lowpass', 4200, 0.7)).connect(sal).connect(this.s.sal); this.gSal = sal; e.gain.value = 1;
     this.so = c.createBufferSource(); this.so.buffer = this.s.ruidoB; this.so.loop = true; this.gs = c.createGain(); this.gs.gain.value = 0; this.so.connect(this.gs).connect(e); this.so.start(); return this.en = e;
   }
+  claridad(q) { if (this.s.listo) { this.canal(); this.s.a(this.gSal.gain, 1.15 * q, 0.05); } } // cuánto se entiende una señal lejana
   clip(g, x) { return this.b[g] && AUDIO[g]?.[FRASES[g]?.[x] || x] || null; }
   sonar(g, x, destino, t = 0) { const f = this.clip(g, x), b = this.b[g]; if (!f) return 0; const s = this.s.c.createBufferSource(); s.buffer = b; s.connect(destino); s.start(this.s.c.currentTime + t, Math.max(0, f[0] - 0.02), f[1] + 0.06); this.activa = s; return f[1]; }
   dura(g, x) { return this.clip(g, x)?.[1] || Math.max(1.3, 0.5 + x.length * 0.062); }
   // Pide una frase de las que se repiten. No la dice dos veces antes de minuto y medio, ni se encima con otra
   decir(g, id, { vence = 3, otra = 90, urge = false } = {}) { const k = g + id, x = FRASES[g]?.[id]; if (!x || this.t - (this.dicho[k] ?? -1e9) < otra || this.cola.some((q) => q.k === k)) return false; if (urge) this.cola = this.cola.filter((q) => q.fijo); this.cola.push({ g, x, k, hasta: this.t + vence }); return true; }
   // Una línea de la historia: siempre se dice, en orden. aire: sin efecto de radio
-  di(g, x, { vence = 60, aire = false, urge = false, pausa = 0.35, luego } = {}) { if (urge) { this.cola = []; if (this.hablando) this.fin = this.t; } this.cola.push({ g, x, k: g + x, hasta: this.t + vence, fijo: true, aire, pausa, luego }); return true; }
+  di(g, x0, { vence = 60, aire = false, urge = false, pausa = 0.35, luego } = {}) { const x = this.trad?.(x0) ?? x0; if (urge) { this.cola = []; if (this.hablando) this.fin = this.t; } this.cola.push({ g, x, k: g + x, hasta: this.t + vence, fijo: true, aire, pausa, luego }); return true; }
   get ocupada() { return !!(this.hablando || this.cola.length); }
   callar() { this.cola = []; try { this.activa?.stop?.(); } catch { /* ya terminó */ } if (this.hablando) { this.hablando = false; if (this.s.listo && this.gs) this.s.a(this.gs.gain, 0, 0.02); } this.libre = this.t; this.alHablar?.(''); this.duck(false); }
   vuelo() { this.dicho = {}; this.cola = []; this.libre = this.t + 0.6; }
@@ -57,7 +58,7 @@ export class Radio {
   actualizar(dt, dial, cerca, prendida) {
     const s = this.s; if (!s.listo) return; if (!this.lista) this.armar(); this.t += dt; const vol = prendida ? 0.22 + cerca * 0.62 : 0; s.a(this.sal.gain, vol, 0.15); if (!prendida) { s.sintonia = 0; return; } let m = 0, dist = 1, cual = null; const ya = s.c.currentTime;
     for (const e of ESTACIONES) { const d = Math.abs(dial - e.x), q = Math.exp(-((d / 0.021) ** 2)); this.q[e.id] = q; if (d < dist) { dist = d; cual = e.id; } m = Math.max(m, q); s.a(this.g[e.id].gain, q < 0.02 ? 0 : q * (0.82 + 0.18 * Math.sin(this.t * 0.7 + e.x * 30)), 0.04); if (e.id !== 'musica' && q > 0.02) { let p = this.prox[e.id] ?? 0; if (p < ya + 0.25) this.prox[e.id] = this.programar(e.id, Math.max(p, ya + 0.05)); } }
-    s.sintonia = this.q.musica; this.cual = m > 0.35 ? cual : null; s.a(this.gr.gain, 0.012 + 0.15 * (1 - m) * (0.7 + 0.3 * Math.sin(this.t * 2.3) * Math.sin(this.t * 0.9)), 0.05); const f = dist > 0.008 && dist < 0.045; s.a(this.gSil.gain, f ? 0.018 * (1 - dist / 0.045) : 0, 0.05); s.a(this.sil.frequency, 180 + dist * 52000, 0.03);
+    if (this.tapada) { const y = Math.exp(-(((dial - this.tapada) / 0.02) ** 2)); m = Math.max(m, y * 0.93); } s.sintonia = this.q.musica; this.cual = m > 0.35 ? cual : null; s.a(this.gr.gain, 0.012 + 0.15 * (1 - m) * (0.7 + 0.3 * Math.sin(this.t * 2.3) * Math.sin(this.t * 0.9)), 0.05); const f = dist > 0.008 && dist < 0.045; s.a(this.gSil.gain, f ? 0.018 * (1 - dist / 0.045) : 0, 0.05); s.a(this.sil.frequency, 180 + dist * 52000, 0.03);
   }
   apagar() { if (this.lista) this.s.a(this.sal.gain, 0, 0.1); this.s.sintonia = 0; }
 }

@@ -72,14 +72,14 @@ const CLEN = hacer({
 const TERO = hacer({
   id: 'tero', nombre: 'Tero II', tipoMotor: 'cohete', masaVacia: 2450, capacidadCombustible: 4600, inercia: 21000, superficie: 14.2, envergadura: 7.8, cuerda: 1.95, clMaxLimpio: 1.15, clMaxFlaps: 1.5, cd0: 0.0168, oswald: 0.74, cdTren: 0.03, cdFlaps: 0.09, ondaMax: 0.042, empuje: [[0, 118000]], impulso: 262, rcs: true,
   superficieCola: 3.1, brazoCola: -4.7, superficieDeriva: 2.4, brazoDeriva: -4.6, factorEmergencia: 1, rpmRalenti: 0, rpmMax: 1000, radioHelice: 0.4, soplido: 0, cgTren: 0, cmAlfaFuselaje: 0.14, tiempoTren: 4,
-  tren: tren(3000, [-0.8, -1.35, 0.3], [3.4, -1.32, 0.2], 0.26), parFreno: 4200, puntos: [[5.2, 0, 'nariz'], [1, -0.72, 'panza'], [-3, -0.7, 'panza'], [-5, 0, 'cola'], [-4.9, 2.1, 'deriva'], [2.6, 0.85, 'cabina']], helice: { x: 1, y: 0 },
+  tren: tren(3000, [-0.5, -1.35, 0.3], [3.4, -1.32, 0.2], 0.26), parFreno: 4200, puntos: [[5.2, 0, 'nariz'], [1, -0.72, 'panza'], [-3, -0.7, 'panza'], [-5, 0, 'cola'], [-4.9, 2.1, 'deriva'], [2.6, 0.85, 'cabina']], helice: { x: 1, y: 0 },
   vne: 330, vTren: 120, vFlaps: [140, 115], gLimite: 8, gUltimo: 12, flaps: [0, 20, 50], qMando: 9000, rolido: 0.9, machCritico: 0.86, machTuck: 1.4, velocidades: { perdida: 56, rotacion: 62, aproximacion: 78, umbral: 64, mejorSubida: 150 },
 });
 // Variantes del Piper: flotadores (más peso y más freno en el aire) y esquíes
 const flotador = { ...PA11, id: 'pa11f', nombre: 'Piper PA-11 con flotadores', masaVacia: 500, cd0: 0.0465, flota: { calado: 1.12, calado0: 0.36, joroba: 9.5, puntos: [[1.9, -1.45, 0.4], [0.1, -1.55, 0.42], [-2.0, -1.4, 0.18]] }, tren: tren(600, [0.3, -1.42, 0.08], [-2.0, -1.36, 0.06], 0.1), esquies: true, puntos: [[2.2, -0.3, 'nariz'], [-4.75, -0.1, 'cola'], [-4.6, 1.15, 'deriva'], [0, 0.95, 'cabina']] };
 const esquies = { ...PA11, id: 'pa11e', nombre: 'Piper PA-11 con esquíes', masaVacia: 440, cd0: 0.039, esquies: true };
 
-export const FLOTA = { p51d: P51D, pa11: PA11, pa11f: flotador, pa11e: esquies, dc3: DC3, catalina: CATALINA, spitfire: SPIT, bf109: BF109, fw190: FW190, meteor: METEOR, pulqui: PULQUI, lincoln: LINCOLN, planeador: CLEN, tero: TERO };
+export const FLOTA = { p51d: P51D, pa11: PA11, pa11f: flotador, pa11e: esquies, dc3: DC3, catalina: CATALINA, spitfire: SPIT, bf109: BF109, fw190: FW190, meteor: METEOR, pulqui: PULQUI, lincoln: LINCOLN, planeador: CLEN, tero: TERO, tero1: { ...TERO, id: 'tero1', nombre: 'Tero' } };
 
 // Números publicados, en km/h, metros y m/s. alto: a qué altura da la máxima. carga: kilos para llegar al peso de la ficha
 export const REALES = {

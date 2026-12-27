@@ -96,7 +96,7 @@ const TER = {
   helices: [], tobera: [-4.9, 0, .34], cohete: true, cabina: [3.75, 2.2, .52, .26, .36, [3.3, 2.8], 1], piloto: [2.75, .22], pata: 'fuselaje', via: .75, nariz: true,
   base: '#e9e6da', arte: (c, L) => { c.fillStyle = ROJO; c.beginPath(); c.moveTo(6, .8); c.lineTo(4.4, .8); c.lineTo(4.1, -.8); c.lineTo(6, -.8); c.fill(); c.fillRect(-5, -.8, .9, 1.6); L('TERO II', 2.1, -.16, .46, NEGRO); L('X-2', -2.6, -.12, .34, NEGRO); ARG(c, -4.75, 1.35, .32); }, arteAla: (c, semi) => { c.fillStyle = ROJO; c.fillRect(semi * .8, 0, semi * .2, 1); },
 };
-export const FORMAS = { pa11: PIPER, pa11f: { ...PIPER, pata: 'flotadores' }, pa11e: { ...PIPER, pata: 'esquies' }, spitfire: SPITF, bf109: BF, fw190: FW, dc3: DC, catalina: CAT, meteor: MET, pulqui: PUL, lincoln: LIN, planeador: CLE, tero: TER };
+export const FORMAS = { pa11: PIPER, pa11f: { ...PIPER, pata: 'flotadores' }, pa11e: { ...PIPER, pata: 'esquies' }, spitfire: SPITF, bf109: BF, fw190: FW, dc3: DC, catalina: CAT, meteor: MET, pulqui: PUL, lincoln: LIN, planeador: CLE, tero: TER, tero1: { ...TER, arte: (c, L) => TER.arte(c, (t, ...r) => L(t === 'TERO II' ? 'TERO' : t === 'X-2' ? 'X-1' : t, ...r)) } };
 
 // ---------- Pintura: un lienzo por avión con chapas, remaches, uso y marcas ----------
 const W = 2048, H = 1024;

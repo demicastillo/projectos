@@ -53,7 +53,7 @@ export class Sonido {
     this.tomas.forEach((t, i) => { this.a(t.s.playbackRate, lim(rpm / t.r, 0.3, 2), 0.04); this.a(t.g.gain, Math.sqrt(w[i]) * (i === 0 ? 0.95 : 0.8)); });
     const vh = rpm * 0.479, punta = Math.hypot(vh * 0.10472 * 1.7, a.va) / (a.aire?.a || 340); this.a(this.palas.playbackRate, lim(vh / 1000, 0.05, 2.2)); this.a(this.gPalas.gain, vivo && !a.roto.helice ? (0.05 + 0.20 * pot + 0.40 * paso(0.78, 0.98, punta)) * paso(150, 500, vh) * tapa : 0);
     this.a(this.silbo.frequency, 600 + rpm * 0.62); this.a(this.gSilbo.gain, on * 0.012 * paso(1600, 3000, rpm) * tapa);
-    const q = ias / 100; this.a(this.viento.g.gain, vivo ? lim(q * q * 0.22, 0, 0.75) * (1 + a.tren * 0.35 + a.flaps / 130) : 0); this.a(this.viento.fl.frequency, 260 + ias * 7);
+    const q = ias / 100; this.a(this.viento.g.gain, vivo ? lim(q * q * 0.22, 0, 0.75) * (1 + a.tren * 0.35 + a.flaps / 130) : 0); this.a(this.viento.fl.frequency, 260 + ias * 7); if (this.oido) { this.oi ||= this.capa('bandpass', 900, 14); this.a(this.viento.g.gain, vivo ? lim(q * q * 0.5, 0, 0.8) : 0); this.a(this.oi.fl.frequency, 260 + ias * 15); this.a(this.oi.g.gain, vivo && ias > 22 ? lim((ias - 22) / 90, 0, 0.9) : 0); } else if (this.oi) this.a(this.oi.g.gain, 0);
     this.a(this.bufeo.g.gain, vivo && !a.enSuelo ? lim((a._sep || 0) * 2.4, 0, 1.2) : 0); const suelo = vivo && a.enSuelo ? lim(Math.abs(a.vx) / 45, 0, 1) : 0; this.a(this.rueda.g.gain, suelo * 0.5); this.a(this.rueda.fl.frequency, 120 + Math.abs(a.vx) * 9);
     const mt = Math.abs(a.tren - a.mando.tren) > 0.01 && !a.roto.tren, mf = Math.abs(a.flaps - a.d.flaps[a.mando.flaps]) > 0.3 && !a.roto.flaps; this.a(this.servo.g.gain, vivo && (mt || mf) ? 0.022 : 0, 0.03); this.a(this.servo.s.frequency, mt ? 236 : 305, 0.1); if (this._mt && !mt && vivo) this.golpe(0.5, 90); this._mt = mt;
     this.pulso += dt; const b = al === 'tren' ? 1 : al === 'veloc' ? (this.pulso % 0.24 < 0.12 ? 1 : 0) : 0; this.a(this.bocina.g.gain, vivo ? b * 0.035 : 0, 0.008); this.bocina.s.frequency.value = al === 'veloc' ? 760 : 415;
@@ -70,6 +70,7 @@ export class Sonido {
   explosion(dist) { const d = dist / 340; this.rafaga(3.4, 'lowpass', 900, 45, 1.7, d, 0.9); this.rafaga(0.4, 'highpass', 1500, 500, 0.5, d, 0.5); this.golpe(1.3, 48, d); for (let i = 0; i < 6; i++) this.rafaga(0.2, 'bandpass', 900 + Math.random() * 2200, 500, 0.14, d + 0.3 + Math.random() * 1.6, 0.2, 5); }
   chapuzon(dist) { const d = dist / 340; this.rafaga(1.8, 'lowpass', 2600, 240, 1.2, d, 0.4); this.golpe(1, 55, d); }
   crujido() { this.rafaga(0.5, 'bandpass', 2600, 300, 0.8, 0, 0.2, 2); this.golpe(0.9, 70); }
+  respiro(k = 1) { this.rafaga(1.0, 'bandpass', 500, 1100, 0.10 * k, 0, 0, 0.9); this.rafaga(1.5, 'bandpass', 900, 330, 0.13 * k, 1.25, 0, 0.8); }
   clic() { this.rafaga(0.03, 'bandpass', 2400, 1700, 0.14, 0, 0, 2); }
 
   // Guitarra pulsada (cuerda simulada) sobre un colchón suave, en compás de zamba

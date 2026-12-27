@@ -154,6 +154,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-l
 
 /* Telón, volver atrás y carga */
 #telon{position:absolute;inset:0;background:#0b0e0d;opacity:0;pointer-events:none;transition:opacity .28s}
+#telon.seco{transition:none;background:#000}
 #telon.puesto{opacity:1;pointer-events:auto}
 #atras{position:absolute;inset:0;background:#0a0a09;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .35s}
 #atras.puesto{opacity:1;pointer-events:auto}
@@ -184,3 +185,14 @@ h1{font:400 92px/1 Plantilla,Sofia,sans-serif;color:var(--crema)}
 #destello{position:absolute;inset:0;background:#fffdf4;pointer-events:none;z-index:6}
 .regla{display:grid;gap:6px;margin:12px 0 4px}.regla b{font:800 22px/1 Sofia,sans-serif}.regla input{width:100%;height:44px;accent-color:#b3200e;touch-action:none}
 .cbot{position:absolute;bottom:60px;display:flex;gap:7px;z-index:2}.cbot.izq{left:84px}.cbot.der{right:12px;bottom:14px}.cbot button{min-width:52px;min-height:48px;padding:0 13px;font:600 16px/1 Sofia,sans-serif;color:var(--crema);background:#121817cc;border-radius:3px}.cbot button.rojo{background:#8d2114}.cbot button.activo{background:var(--crema);color:var(--tinta)}
+.sinRelojes #relojes,.sinRelojes #extras,.sinRelojes #alertas,.sinRelojes #perfil{visibility:hidden}
+#escena .salir{top:58px}#escena .saltar{z-index:2}
+#escena .dedos{position:absolute;inset:0;touch-action:none}
+#escena .negro{position:absolute;inset:0;background:#0b0a08;display:grid;place-content:center;text-align:center;gap:10px}#escena .negro h2{font:400 46px/1.05 Plantilla,Sofia,sans-serif;color:var(--crema)}#escena .negro p{font:400 19px/1.3 Maquina,monospace;color:#c9bd9b}
+#escena .tele{position:absolute;left:50%;top:50%;translate:-50% -50%;rotate:-1.2deg;width:min(520px,78%);padding:18px 26px 22px;background:#e8d9a8;color:#2c261a;box-shadow:0 10px 30px #000a;font:400 19px/1.45 Maquina,monospace}#escena .tele h3{font:400 17px/1 Plantilla,Sofia,sans-serif;border-bottom:1.5px solid #2c261a80;padding-bottom:8px;margin-bottom:12px}
+#escena .doc{position:absolute;inset:14px 12px 64px;margin:auto;width:min(760px,94%);background:var(--crema);color:var(--tinta);padding:12px 20px;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-content:center;align-items:center;box-shadow:0 10px 30px #000a;overflow:auto}#escena .doc label,#escena .doc b{font:400 17px/1 Maquina,monospace}#escena .doc input{min-height:40px;width:100%;max-width:300px;padding:0 10px;font:400 25px/1 Letra1,cursive;color:#1d2f55;background:#fff8;border:0;border-bottom:2px solid #1d2f5580;border-radius:0;user-select:text;-webkit-user-select:text}
+#escena .mesa{position:absolute;left:12px;bottom:12px;display:grid;gap:6px}#escena .mesa .var{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:4px;width:252px;background:#f7f0dcf0;color:var(--tinta);box-shadow:0 2px 8px #0005}#escena .mesa .var button{height:44px;font:400 26px/1 Plantilla,Sofia,sans-serif;background:var(--tinta);color:var(--crema)}#escena .mesa .var button:disabled{opacity:.3}#escena .mesa .var p{text-align:center;font:600 15px/1.1 Sofia,sans-serif}#escena .mesa .var b{display:block;font:400 22px/1 Letra1,cursive;color:#1d2f55}
+ol.acta{padding-left:24px;font:400 16px/1.5 Maquina,monospace;color:var(--tinta)}ol.acta li{list-style:decimal}ol.acta .tachada{text-decoration:line-through;text-decoration-color:var(--rojo);text-decoration-thickness:3px}
+#escena .ventanilla{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 26px #15110c,inset 0 0 60px 30px #000c;background:linear-gradient(90deg,#0000 0 63%,#15110c 63.2% 66%,#0000 66.2%),linear-gradient(115deg,#fff0 30%,#fff1 34%,#fff0 42%)}
+#tablero .vaso{position:absolute;left:50%;bottom:104px;translate:-190px 0;width:84px;height:100px;pointer-events:none;filter:drop-shadow(0 2px 4px #0008)}
+#tablero .bombeo{position:absolute;right:104px;top:50%;translate:0 -50%;width:96px;height:190px;touch-action:none;z-index:3}#tablero .bombeo i{position:absolute;left:36px;top:0;bottom:0;width:24px;border-radius:12px;background:linear-gradient(0deg,#e8b23a calc(var(--p,0)*100%),#10161580 0);box-shadow:0 0 0 2px #f1e9d3c0}#tablero .bombeo b{position:absolute;left:-28px;top:50%;margin-top:-22px;width:80px;height:44px;border-radius:22px;background:#b3200e;box-shadow:0 3px 6px #0008,inset 0 2px 0 #fff4}
