@@ -7,6 +7,7 @@ const TIPOS = { // color, opacidad, tamaño inicial y crecimiento, vida, frenado
   escape: { c: [.24, .24, .26], a: .20, s: .22, k: 1.6, v: .8, f: 1.5, y: .6, e: 0 }, negro: { c: [.035, .034, .036], a: .75, s: 1.6, k: 4.2, v: 6, f: .8, y: 3.2, e: 0 }, gris: { c: [.4, .4, .42], a: .5, s: 1.5, k: 5, v: 5, f: .9, y: 1.6, e: 0 },
   chimenea: { c: [.62, .62, .64], a: .34, s: .5, k: 4.5, v: 7, f: .5, y: 1.5, e: 0 },
   fuego: { c: [2.3, .72, .10], a: .8, s: 1.2, k: 2.4, v: .75, f: 1.4, y: 4, e: 1 }, chispa: { c: [6, 3, .8], a: 1, s: .09, k: -.05, v: .7, f: .4, y: -9.8, e: 1 },
+  vapor: { c: [.86, .87, .89], a: .4, s: .6, k: 4.2, v: 2.6, f: 1.4, y: .3, e: 0 }, nieve: { c: [.92, .94, .97], a: .6, s: .5, k: 3.4, v: 1.6, f: 1.8, y: -.4, e: 0 },
   agua: { c: [.85, .9, .95], a: .6, s: .8, k: 3, v: 1.8, f: .7, y: -7, e: 0 }, tierra: { c: [.16, .12, .08], a: .85, s: .5, k: 1.2, v: 1.9, f: .3, y: -9.8, e: 0 },
 };
 export class Particulas {
@@ -29,7 +30,7 @@ export class Particulas {
     this.o = new THREE.Mesh(g, this.mat); this.o.frustumCulled = false; this.o.renderOrder = 6; escena.add(this.o); this.g = g;
   }
   echar(tipo, x, y, z, vx = 0, vy = 0, vz = 0, esc = 1) {
-    const T = TIPOS[tipo]; if (this.l.length >= this.max) this.l.shift();
+    const T = TIPOS[tipo] || TIPOS.polvo; if (this.l.length >= this.max) this.l.shift();
     this.l.push({ T, x, y, z, vx, vy, vz, t: 0, v: T.v * (0.7 + Math.random() * 0.6) * Math.sqrt(esc), r: Math.random() * 6.3, g: (Math.random() - .5) * 1.2, q: (Math.random() * 4) | 0, s: esc * (0.8 + Math.random() * 0.4) });
   }
   actualizar(dt, cam, ambiente, viento, suelo) {

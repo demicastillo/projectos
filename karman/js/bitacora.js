@@ -79,12 +79,12 @@ export class Memoria {
   foto(a) { const o = {}; for (const [k, v] of Object.entries(a)) { if (k === 'd' || k === 'e' || k === 'eventos' || typeof v === 'function') continue; if (v === null || typeof v !== 'object') o[k] = v; else if (k === 'mando' || k === 'rueda' || k === 'roto' || k === 'aire' || k === 'dano') o[k] = COPIA(v); } return o; }
   marcar(a, extra) { this.m = { t: this.t, o: this.foto(a), extra }; }
   poner(a, s) { for (const [k, v] of Object.entries(s.o)) { if (v && typeof v === 'object') a[k] = Object.assign(a[k] && typeof a[k] === 'object' ? a[k] : {}, COPIA(v)); else a[k] = v; } a.eventos.length = 0; return s; }
-  alPaso(a) { if (!this.m) return null; this.L = []; return this.poner(a, this.m); }
+  alPaso(a) { if (!this.m) return null; this.L = []; this.t = this.m.t; return this.poner(a, this.m); }
   paso(a, dt, extra) { this.t += dt; if (a.estrellado || a.roto.ala || a.giro || (this.L.length && this.t - this.L.at(-1).t < 0.5)) return; this.L.push({ t: this.t, o: this.foto(a), extra: extra() }); if (this.L.length > 90) this.L.shift(); }
   // Unos segundos; si te volvés a estrellar enseguida, bastante más. Nunca a un lugar sin salida
   volver(a) {
-    this.seguidos = this.t - this.ult < 14 ? this.seguidos + 1 : 0; const meta = this.t - [7, 14, 24, 40][Math.min(3, this.seguidos)]; let i = this.L.length - 1; while (i > 0 && this.L[i].t > meta) i--;
+    this.seguidos = this.t < this.ult + 9 ? this.seguidos + 1 : 0; this.ult = this.t; if (this.seguidos > 3 && this.m) { this.seguidos = 0; this.ult = -99; return this.alPaso(a); } const meta = this.t - [7, 14, 24, 40][Math.min(3, this.seguidos)]; let i = this.L.length - 1; while (i > 0 && this.L[i].t > meta) i--;
     const sano = (q) => { const o = q.o, h = o.y - suelo(o.x); return o.enSuelo || (h > 25 && (o.vy > -12 || h > -o.vy * 7)) || (o.vy > -5 && o.vx * o.vx > 1800); }; while (i > 0 && !sano(this.L[i])) i--; const s = this.L[i]; if (!s) return null;
-    this.L.length = i + 1; for (const [k, v] of Object.entries(s.o)) { if (v && typeof v === 'object') a[k] = Object.assign(a[k] && typeof a[k] === 'object' ? a[k] : {}, COPIA(v)); else a[k] = v; } a.eventos.length = 0; this.t = s.t; this.ult = s.t; return s;
+    this.L.length = i + 1; for (const [k, v] of Object.entries(s.o)) { if (v && typeof v === 'object') a[k] = Object.assign(a[k] && typeof a[k] === 'object' ? a[k] : {}, COPIA(v)); else a[k] = v; } a.eventos.length = 0; this.t = s.t; return s;
   }
 }

@@ -148,7 +148,7 @@ function eventos() {
   for (const e of a.eventos) { mis?.evento?.(J, e);
     const y = suelo(a.x) + 0.1, sup = superficie(a.x).tipo;
     if (e.tipo === 'toque') { const f = Math.abs(e.vs); if (!ap || tVuelo - ap.t > 12) ap = { vs: e.vs, v: e.v, x: e.x, rebotes: 0, sentido: a.sentido, t: tVuelo }; else { ap.rebotes++; ap.vs = Math.min(ap.vs, e.vs); } son.toque(e.vs, e.v); C.sacudon += lim(f * 0.9, 0.3, 4); navigator.vibrate?.(lim(f * 25, 15, 90)); for (let i = 0; i < 9; i++) P.echar(sup === 'asfalto' ? 'goma' : 'polvo', a.x + 0.4 * a.sentido - r(), y, (i % 2 ? 1 : -1) * 1.8 + r() * 0.3, a.vx * (0.12 + r() * 0.2), 0.3 + r() * 1.2, r() - 0.5, 0.7 + lim(f / 3, 0, 1)); if (tVuelo > 5) { if (f > 2.6) !callada() && voces.decir('torre', 'fuerte', { otra: 40, urge: true }); else if (f < 1.1 && a.asistido !== null) rad.suave = 1.6; } }
-    else if (e.tipo === 'despegue') { if (!guia && modo === 'libre') decir('En el aire', 1.6); if (ap && tVuelo - ap.t > 4) { ap = null; rad.suave = 0; if (!callada()) voces.decir('torre', 'aire', { otra: 60 }); } }
+    else if (e.tipo === 'despegue') { if (!guia && modo === 'libre') decir('En el aire', 1.6); }
     else if (e.tipo === 'choque') choque(e);
     else if (e.tipo === 'raspar') { son.raspa = 0.2; if (r() < 0.25) P.echar('chispa', e.x, e.y + 0.1, r() - 0.5, a.vx * 0.6 + r() * 4, 2 + r() * 5, r() * 4 - 2); if (r() < 0.12) { P.echar('polvo', e.x, e.y + 0.2, r() - 0.5, a.vx * 0.3, 1, r(), 1); C.sacudon += 0.25; } if (r() < 0.02) son.crujido(); }
     else if (e.tipo === 'helice') { son.crujido(); C.sacudon += 3; decir('La hélice tocó el piso'); for (let i = 0; i < 14; i++) P.echar('chispa', e.x, y + 0.2, 0, a.vx + r() * 12 - 6, 3 + r() * 8, r() * 10 - 5); }
@@ -169,16 +169,18 @@ function reglas(dt) {
   if (!vuelta) { m.acelerador = ctl.gases; m.emergencia = ctl.emergencia; m.cabeceo = ctl.cabeceo; if (mis?.mandos) mis.mandos(J, m, dt); } if (a.enSuelo && m.acelerador > 0.12) a._estacionado = false; m.freno = ctl.frenando ? 1 : a.enSuelo && !a.enAgua && Math.abs(a.vx) < 0.6 && m.acelerador < 0.12 ? 1 : 0;
   if (guia && guia.e >= 8 && guia.e <= 11 && !vuelta && finT === null && !a.estrellado && !ocupado && sePaso(a, PISTAS[0])) otraVuelta();
   if (mis?.fallas?.length) pagar(J, mis.fallas, dt, fallas); reglasMision(dt); if (ocupado || pantalla !== 'vuelo') return;
+  if (ap && !a.enSuelo && a.tiempoEnAire > 1.25 && tVuelo - ap.t > 4) { ap = null; rad.suave = 0; if (!callada()) voces.decir('torre', 'aire', { otra: 60 }); }
   // Detenido después de haber aterrizado
   const lento = a.enAgua ? 2.5 : 0.7;
   if (ap && a.enSuelo && Math.abs(a.vx) < lento && m.acelerador < 0.2) { quieto += dt; if (quieto > 0.9 && finT === null) detenido(); } else quieto = 0;
   if (!ap && a.roto.helice && a.enSuelo && Math.abs(a.vx) < 0.7 && finT === null) finT = 1.5;
   if (finT !== null) { finT -= dt; if (finT <= 0) terminar(); }
 }
+const puedeSalir = () => hay.motor && a.combustible > 0 && !a.apagado && !a.roto.motor && !a.roto.helice && !a.roto.tren;
 const pistaEn = (x) => PISTAS.find((p) => x > p.x0 - 70 && x < p.x1 + 70);
 function detenido() {
   if (!mis || !mis.pasos) { finT = 0.01; return; } const q = pasoDe(); quieto = 0; if (!q?.baja) { if (q?.pista && !q.paro) { q.paro = 1; } return; }
-  const ok = q.baja(a.x, J); if (ok === true) { J.ultimo = { ...ap }; J.r.nota = nota(ap, a); q.salir?.(J); if (J.e.p + 1 >= mis.pasos.length) finT = 0.01; else { ap = null; entrarPaso(J.e.p + 1); } } else decir(typeof ok === 'string' ? ok : 'Acá no es. Despegá y seguí la flecha', 4);
+  const ok = q.baja(a.x, J); if (ok === true) { J.ultimo = { ...ap }; J.r.nota = nota(ap, a); q.salir?.(J); if (J.e.p + 1 >= mis.pasos.length) finT = 0.01; else { ap = null; entrarPaso(J.e.p + 1); } } else if (!puedeSalir()) perder(typeof ok === 'string' ? ok : 'Desde ahí ya no se puede salir'); else decir(typeof ok === 'string' ? ok : 'Acá no es. Despegá y seguí la flecha', 4);
 }
 // Cumplida
 function ganar(x = {}) {
@@ -210,7 +212,7 @@ function terminar() {
 // Estrellarse no termina nada: el vuelo vuelve unos segundos atrás
 async function volverAtras(consejo, alPaso = false) {
   finT = 1e9; ocupado = true; ctl.activo = false; vuelta = null; const o = $('#atras'); o.firstElementChild.textContent = 'No. Así no.'; o.classList.add('puesto'); son.silenciar(true); voces.callar(); await espera(med.manual ? 20 : 1500); if (pantalla !== 'vuelo') { o.classList.remove('puesto'); ocupado = false; return; }
-  const causa = a.roto.ala ? 'alaRota' : a.causa || 'helice'; esc.restos.forEach((q) => esc.s.remove(q.o)); esc.restos = []; esc.part.limpiar(); esc.estelas.forEach((e) => e.limpiar()); a.giro = null; a.z = 0; const s = alPaso ? mem.alPaso(a) : mem.volver(a); if (!s) { o.classList.remove('puesto'); son.silenciar(false); ocupado = false; finT = null; return repetir(); } const x = s.extra; ap = x.ap && { ...x.ap }; tVuelo = x.t; if (guia && x.guia) [guia.e, guia.t] = x.guia; if (J && x.e) { const antes = J.e.p; J.e = JSON.parse(JSON.stringify(x.e)); J.meta = null; if (antes !== J.e.p || alPaso) pasoDe()?.entrar?.(J, true); mis.sinc?.(J); } bit.atras(x.v); puntoChoque = null; quieto = 0; resto = 0; ctl.poner(a.mando.acelerador, a.mando.emergencia); ctl.tactil = 0; ctl.crudo = 0; esc.camara.sacudon = 0; await esc.preparar(a);
+  const causa = a.roto.ala ? 'alaRota' : a.causa || 'helice'; esc.restos.forEach((q) => esc.s.remove(q.o)); esc.restos = []; esc.part.limpiar(); esc.estelas.forEach((e) => e.limpiar()); a.giro = null; a.z = 0; const s = alPaso ? mem.alPaso(a) : mem.volver(a); if (!s) { o.classList.remove('puesto'); son.silenciar(false); ocupado = false; finT = null; return repetir(); } const x = s.extra; ap = x.ap && { ...x.ap }; tVuelo = x.t; if (guia && x.guia) [guia.e, guia.t] = x.guia; if (J && x.e) { const antes = J.e.p; J.e = JSON.parse(JSON.stringify(x.e)); if (antes !== J.e.p || alPaso) { J.meta = null; pasoDe()?.entrar?.(J, true); } mis.sinc?.(J); } bit.atras(x.v); puntoChoque = null; quieto = 0; resto = 0; ctl.poner(a.mando.acelerador, a.mando.emergencia); ctl.tactil = 0; ctl.crudo = 0; esc.camara.sacudon = 0; await esc.preparar(a);
   await espera(med.manual ? 0 : 500); finT = null; son.silenciar(false); o.classList.remove('puesto'); ctl.activo = true; ocupado = false; bit.caidas(); decir(consejo || CONSEJOS[causa] || CONSEJOS.otro, 4.5);
 }
 
@@ -238,7 +240,7 @@ function pintarAlertas() {
 }
 const fijo = { x: '', b: null, t: 0, e: -1 }; let sugAnt = null, trenAnt = '', fAnt = -1, vAnt = '';
 function interfaz(dt) {
-  ctl.pintar(); const q = pasoDe(), ob = J?.pista ? PISTAS.find((p) => p.id === J.pista) : objetivo(a, guia); if (J) { ins.marcas = J.marcas; ins.meta = J.meta; pintarMira(J.r.C?.mira()); ins.sinVel = !!fallas.sinVel; pintarFlechas(J.meta && J.meta.x !== undefined ? [...J.flechas, { x: J.meta.x, y: J.meta.y ?? Math.max(-9, suelo(J.meta.x)) + 60, n: J.meta.n || '', c: 'meta' }] : J.flechas); for (const b of ctl.ac || []) if (b.sub) { const t = b.sub(); if (b._s !== t) { b._s = t; $('#ac-' + b.id + ' small').textContent = t; } } } ins.actualizar(a, dt, ob); pintarAlertas(); if (pantalla === 'vuelo') hablan(dt); let texto = '', bot = null; tAviso -= dt;
+  ctl.pintar(); const q = pasoDe(), ob = J?.pista ? PISTAS.find((p) => p.id === J.pista) : objetivo(a, guia); if (J) { ins.marcas = J.marcas; ins.meta = J.meta; pintarMira(J.r.C ? J.r.C.mira() : J.mira?.()); ins.sinVel = !!fallas.sinVel; pintarFlechas(J.meta && J.meta.x !== undefined ? [...J.flechas, { x: J.meta.x, y: J.meta.y ?? Math.max(-9, suelo(J.meta.x)) + 60, n: J.meta.n || '', c: 'meta' }] : J.flechas); for (const b of ctl.ac || []) if (b.sub) { const t = b.sub(); if (b._s !== t) { b._s = t; $('#ac-' + b.id + ' small').textContent = t; } } } ins.actualizar(a, dt, ob); pintarAlertas(); if (pantalla === 'vuelo') hablan(dt); let texto = '', bot = null; tAviso -= dt;
   if (guia && !a.estrellado) { const g = guia.paso(a, dt, !!vuelta); texto = g.texto; bot = g.boton || null; } else if (q && !a.estrellado && (texto = (typeof q.texto === 'function' ? q.texto(J) : q.texto) || '')) { bot = typeof q.boton === 'function' ? q.boton(J) : q.boton || null; } else if (!a.estrellado && a.asistido && a.mando.tren && !a.enSuelo && a.vy < -0.5 && !guia && !mis?.sinConsejo && (!q || q.baja)) { const o = ob, d = Math.abs((o.x0 + o.x1) / 2 - a.x); if (d < 5200 && tVuelo > 4 && (o.x0 + o.x1 - 2 * a.x) * a.vx > -1500 * Math.abs(a.vx)) texto = consejoFinal(a, o, textosPalanca().tirar); } else if (ap && a.enSuelo && Math.abs(a.vx) > 5) texto = a.mando.acelerador > 0.1 ? 'Motor al mínimo' : 'Mantené apretado el freno';
   if (tAviso > 0 && nTxt) texto = nTxt; else if (texto && fijo.x && texto !== fijo.x && fijo.t > 0 && fijo.e === (guia ? guia.e : -1)) { texto = fijo.x; bot = fijo.b; } // que dé tiempo a leer
   if (texto !== fijo.x) { fijo.x = texto; fijo.b = bot; fijo.t = 1.8; fijo.e = guia ? guia.e : -1; } fijo.t -= dt;

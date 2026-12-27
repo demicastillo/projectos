@@ -405,7 +405,7 @@ export class Avion {
   frenoEfectivo() {
     let f = this.mando.freno;
     // Ayuda: afloja el freno si la cola se levanta, para no clavar la nariz.
-    if (this.asistido && !this.d.triciclo && Math.abs(this.vx) > 3) f *= lim((this.cabeceo - angReposo(this.d) + 0.235) / 0.09, 0.12, 1) * 1.2;
+    if (this.asistido && !this.d.triciclo && Math.abs(this.vx) > 0.15) f *= lim((this.cabeceo - angReposo(this.d) + 0.235) / 0.09, 0.12, 1) * 1.2;
     return f;
   }
 
@@ -589,7 +589,7 @@ export class Avion {
     const F = this.d.flota; if (cphi < 0.3) return null; const masa = this.masa; let fx = 0, fy = 0, M = 0, hay = false;
     for (const [bx, by, parte] of F.puntos) {
       const rx = bx * ct - by * st, ry = bx * st + by * ct, X = this.x + rx; if (!this.e.superficie(X).agua) continue; const pen = this.e.suelo(X) + (this.e.ola ? this.e.ola(X) : 0) - (this.y + ry); if (pen <= 0) continue; hay = true;
-      const vpx = this.vx - this.omega * ry, vpy = this.vy + this.omega * rx, v = Math.abs(vpx); if (-vpy > (this.asistido ? 5.5 : 4)) { this.estrellar('agua', -vpy); return null; }
+      const vpx = this.vx - this.omega * ry, vpy = this.vy + this.omega * rx, v = Math.abs(vpx); if (-vpy > (this.asistido ? 5.5 : 4) && -this.vy > (this.asistido ? 3.2 : 2.4)) { this.estrellar('agua', -vpy); return null; }
       const N = Math.max(0, masa * G0 * parte * (pen / F.calado0) * (1 + Math.min(1.5, v * v / 500)) - vpy * masa * parte * 2.6), cr = F.joroba, k = 0.035 + 0.13 * Math.exp(-(((v - cr) / (cr * 0.55)) ** 2)) + (this.mando.freno ? 0.02 : 0), D = -Math.sign(vpx) * Math.min(1, v) * N * k - vpx * masa * 0.012 * parte;
       fx += D; fy += N; M += rx * N - ry * D * 0.35;
     } return hay ? { fx, fy, M: M - this.omega * this.d.inercia * 1.2 } : null;

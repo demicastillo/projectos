@@ -33,7 +33,6 @@ const FORMAS = {
   vaca: () => [pinta((() => { const g = esf(.55, 0, 1, 0); g.scale(1.5, .85, .8); return g; })(), 0x6a3a20), pinta(esf(.28, .95, 1.25, 0), 0xe6dcc8), ...[-.5, .5].flatMap((x) => [-.2, .2].map((z) => pinta(tubo([x, 0, z], [x, .8, z], .07, .1, 5), 0x6a3a20)))],
 };
 const GEO = {};
-const FUEGO_V = 'attribute float s; varying vec2 v; varying float vS; uniform float uE; void main(){ v = uv; vS = s; vec4 m = modelViewMatrix * vec4(0., 0., 0., 1.); m.xy += position.xy; gl_Position = projectionMatrix * m; }';
 
 export class Cosas {
   constructor(escena, part, tex) {
