@@ -60,6 +60,8 @@ export function altura(x, z, detalle = 7) {
     const c = crestas(wx / 9200, wz / 9200, detalle), an = 0.72 + 0.6 * (ruido(x / 26000, z / 30000 + 4) + 0.35);
     h += Math.pow(m, 0.72) * c * 2750 * an * (0.35 + 0.65 * paso(0, 9000, lejana - z)) + m * 60;
   } else if (z > 300 && bajoAgua < 0.5) h += paso(300, 2600, z) * (60 + 160 * fbm(x / 3000, z / 3000 + 20, 4)) * (1 - pista * 0.5) * (1 - sal) * (1 - alto);
+  // Del lado de la cámara la tierra termina en una costa irregular, y no en un corte recto
+  if (z > 150) { const b = 345 + 110 * fbm(x / 520, 5.3, 3) + 30 * ruido(x / 90, 2.2); h += (AGUA - 12 - h) * paso(b - 130 - 90 * alto, b, z); }
   return h;
 }
 const campoEn = (x) => { for (const p of PISTAS) if (x > p.x0 - 150 && x < p.x1 + 150) return p; return null; };

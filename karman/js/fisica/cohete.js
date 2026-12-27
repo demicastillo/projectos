@@ -11,7 +11,7 @@ export const MOTORES = {
   rutherford: { n: 'Rutherford', pais: 'Nueva Zelanda, 2017', Fm: 24.9e3, Fv: 25.8e3, Im: 311, Iv: 324, kg: 35, minimo: 0.5, llama: 'kerosen', enciende: 3, dens: 1030, d: 0.28, l: 0.7 },
   a4: { n: 'Motor de la A-4', pais: 'Alemania, 1944', Fm: 265e3, Fv: 294e3, Im: 203, Iv: 239, kg: 1120, minimo: 1, llama: 'alcohol', enciende: 1, dens: 990, d: 0.95, l: 1.9 },
   rd107: { n: 'RD-107', pais: 'Unión Soviética, 1957', Fm: 813e3, Fv: 1000e3, Im: 256, Iv: 313, kg: 1190, minimo: 0.7, llama: 'kerosen', enciende: 1, dens: 1020, d: 1.85, l: 2.6 },
-  rl10: { n: 'RL10', pais: 'Estados Unidos, 1962', Fm: 0, Fv: 110e3, Im: 90, Iv: 465, kg: 277, minimo: 0.3, llama: 'hidrogeno', enciende: 6, dens: 360, d: 2.1, l: 3.0 },
+  rl10: { n: 'RL10B-2', pais: 'Estados Unidos, 1998', Fm: 0, Fv: 110e3, Im: 90, Iv: 465, kg: 301, minimo: 0.3, llama: 'hidrogeno', enciende: 6, dens: 360, d: 2.1, l: 3.0 },
   raptor: { n: 'Raptor 2', pais: 'Estados Unidos, 2022', Fm: 2256e3, Fv: 2400e3, Im: 327, Iv: 350, kg: 1630, minimo: 0.4, llama: 'metano', enciende: 9, dens: 830, d: 1.3, l: 3.1 },
 };
 // Resistencia según la velocidad en números de Mach, para un cuerpo largo con punta

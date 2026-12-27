@@ -120,7 +120,7 @@ export class Terreno {
           vec3 n = normalize(vec3(o.x, 1., o.y)); vec3 r = reflect(d, n); r.y = abs(r.y) + .002 + .05 * smoothstep(600., 6000., dist) * racha;
           float f = .02 + .98 * pow(1. - max(dot(-d, n), 0.), 5.); f = min(f, .92);
           vec3 refl = colorCielo(normalize(r));
-          if (r.z < -.05) { vec2 q = vec2(r.x / -r.z / (uTan * 4.), r.y / -r.z / uTan) * .5 + .5; if (q.x > .0 && q.x < 1. && q.y < 1.) { vec4 m = texture2D(tReflejo, q); refl = mix(refl, m.rgb, smoothstep(0., .04, q.x) * smoothstep(1., .96, q.x) * smoothstep(1., .9, q.y)); } }
+          if (r.z < -.05) { vec2 q = vec2(r.x / -r.z / (uTan * 4.), r.y / -r.z / uTan) * .5 + .5; if (q.x > .0 && q.x < 1. && q.y < 1.) { vec4 m = texture2D(tReflejo, q); refl = mix(refl, m.rgb, smoothstep(.05, .45, -r.z) * smoothstep(0., .22, q.x) * smoothstep(1., .78, q.x) * smoothstep(1., .9, q.y)); } }
           vec3 fondo = vec3(.012, .062, .078) * (uCielo * 1.2 + uColSol * .055 * uSol.y);
           vec3 c = mix(fondo, refl, f);
           float brillo = pow(max(dot(r, uSol), 0.), 420.) * 26. + pow(max(dot(r, uSol), 0.), 60.) * .35; c += uColSol * brillo * f * .5;
