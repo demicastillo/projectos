@@ -202,3 +202,6 @@ ol.acta{padding-left:24px;font:400 16px/1.5 Maquina,monospace;color:var(--tinta)
 #tablero .rodilla{position:absolute;left:226px;right:152px;bottom:8px;rotate:-.6deg;width:calc(100% - 378px);height:138px;box-shadow:0 8px 22px #000a;touch-action:none;z-index:4}#tablero .rodilla[hidden]{display:none}
 #tablero .sena{position:absolute;right:196px;top:64px;display:flex;align-items:center;gap:8px;background:var(--crema);color:var(--tinta);padding:6px 14px 6px 8px;rotate:1deg;box-shadow:0 5px 14px #0008;pointer-events:none}#tablero .sena svg{width:56px;height:56px;fill:#6b4a2a}#tablero .sena span{font:400 18px/1.1 Letra2,sans-serif}
 .pelicula #perfil{visibility:hidden}
+
+#tablero .bodega{position:absolute;left:50%;top:6px;translate:-50% 0;width:min(46%,430px);height:92px;pointer-events:none;filter:drop-shadow(0 3px 6px #0009)}#tablero:has(.bodega) #perfil{visibility:hidden}#tablero:has(.bodega) #aviso{margin-top:58px}
+.torre{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:14px;width:196px;display:grid;grid-template-columns:1fr 1fr;gap:6px}.torre button{min-height:50px;font-size:16px;padding:4px 6px}

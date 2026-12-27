@@ -1,5 +1,6 @@
 // Lo que se dice y lo que se contesta. También sostiene las escenas que no son de vuelo.
 import { h } from './hoja.js';
+import { SUB } from './voces-datos.js';
 export const SALIR = Symbol('salir');
 const $ = (s) => document.querySelector(s), espera = (ms) => new Promise((r) => setTimeout(r, ms));
 export const QUIEN = { torre: 'Lu', meca: 'Aníbal', paso: 'Paso del Viento', nora: 'Nora', genaro: 'Genaro', ledesma: 'Ledesma', sabattini: 'Sabattini', irina: 'Irina', duda: 'Duda', braulio: 'Braulio', ponce: 'Ponce', elena: '', yo: '', voz: '', moscu: 'Moscú', tararea: '' };
@@ -19,6 +20,7 @@ export class Lienzo {
 export class Dialogo {
   constructor(k) { this.k = k; this.o = $('#dialogo'); this.q = this.o.querySelector('.quien'); this.x = this.o.querySelector('.dice'); this.r = this.o.querySelector('.respuestas'); this.escena = null; this.cont = $('#escena'); }
   alHablar(x, g) {
+    x = SUB[x] || x;
     if (this.k.pantalla() === 'escena' || this.fijo) { this.o.hidden = !x && !this.r.children.length; this.q.textContent = x ? QUIEN[g] ?? '' : ''; this.x.textContent = x; return; }
     const v = $('#voz'); v.hidden = !x; v.className = g || ''; v.replaceChildren(); if (x) { const n = QUIEN[g]; if (n) v.append(h('i', {}, n)); v.append(x); }
   }
