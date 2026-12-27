@@ -51,7 +51,7 @@ const METEOR = hacer({
   vne: 268, vTren: 90, vFlaps: [110, 82], gLimite: 7, gUltimo: 10.5, flaps: [0, 20, 60], flapsMax: 60, qMando: 6000, rolido: 1.0, machCritico: 0.75, machTuck: 0.82, tiempoTren: 7, velocidades: { perdida: 48, rotacion: 53, aproximacion: 62, umbral: 55, mejorSubida: 130 },
 });
 const PULQUI = hacer({
-  id: 'pulqui', nombre: 'FMA I.Ae. 33 Pulqui II', tipoMotor: 'reactor', masaVacia: 3830, capacidadCombustible: 1500, inercia: 24000, superficie: 25.1, envergadura: 10.6, cuerda: 2.5, clMaxLimpio: 1.22, clMaxFlaps: 1.5, cd0: 0.0151, oswald: 0.74, cdTren: 0.026, cdFlaps: 0.07, empuje: [[0, 22200], [3000, 17800], [6000, 13800], [9000, 10200], [12000, 7000], [15000, 4400], [20000, 2000]], consumoReactor: 3.0e-5,
+  id: 'pulqui', nombre: 'FMA I.Ae. 33 Pulqui II', tipoMotor: 'reactor', masaVacia: 3830, capacidadCombustible: 1500, inercia: 24000, superficie: 25.1, envergadura: 10.6, cuerda: 2.5, clMaxLimpio: 1.22, clMaxFlaps: 1.5, cd0: 0.0136, oswald: 0.74, cdTren: 0.026, cdFlaps: 0.07, empuje: [[0, 19900], [3000, 16000], [6000, 12400], [9000, 9200], [12000, 6300], [15000, 4000], [20000, 1800]], consumoReactor: 3.0e-5,
   superficieCola: 3.9, brazoCola: -5.6, superficieDeriva: 3.4, brazoDeriva: -5, factorEmergencia: 1, rpmRalenti: 3000, rpmMax: 12300, radioHelice: 0.4, soplido: 0, cgTren: 0, cmAlfaFuselaje: 0.16,
   tren: tren(5300, [-0.6, -1.6, 0.33], [3.6, -1.6, 0.24], 0.28), parFreno: 7600, puntos: [[5.2, 0, 'nariz'], [1, -0.85, 'panza'], [-3, -0.7, 'panza'], [-5.6, 0, 'cola'], [-6, 2.3, 'deriva'], [2.2, 1.1, 'cabina']], helice: { x: 1.4, y: 0 },
   vne: 292, vTren: 105, vFlaps: [120, 92], gLimite: 7.5, gUltimo: 11, flaps: [0, 20, 50], qMando: 7500, rolido: 1.1, machCritico: 0.845, machTuck: 0.95, tiempoTren: 6, velocidades: { perdida: 53, rotacion: 58, aproximacion: 68, umbral: 60, mejorSubida: 150 },
@@ -63,7 +63,7 @@ const LINCOLN = hacer({
   vne: 134, vTren: 90, vFlaps: [90, 78], gLimite: 2.7, gUltimo: 4, gLimiteNeg: -1, gUltimoNeg: -2, flaps: [0, 20, 60], flapsMax: 60, qMando: 2400, rolido: 0.5, tiempoTren: 12, cargaMax: 6350, velocidades: { perdida: 46, rotacion: 48, aproximacion: 57, umbral: 50, mejorSubida: 72 },
 });
 const CLEN = hacer({
-  id: 'planeador', nombre: 'I.Ae. 34 Clen Antú', tipoMotor: 'ninguno', masaVacia: 370, capacidadCombustible: 1, inercia: 300, superficie: 19, envergadura: 18, cuerda: 1.15, clMaxLimpio: 1.98, clMaxFlaps: 1.98, cd0: 0.0128, oswald: 0.9, cdTren: 0, cdFlaps: 0.035, deltaClFlaps: 0,
+  id: 'planeador', nombre: 'I.Ae. 34 Clen Antú', tipoMotor: 'ninguno', masaVacia: 370, capacidadCombustible: 1, inercia: 300, superficie: 19, envergadura: 18, cuerda: 1.15, clMaxLimpio: 1.98, clMaxFlaps: 1.98, cd0: 0.0136, oswald: 0.9, cdTren: 0, cdFlaps: 0.035, deltaClFlaps: 0,
   superficieCola: 2.4, brazoCola: -1.9, incidenciaCola: -1 * G, superficieDeriva: 0.8, brazoDeriva: -1.6, cmAlfaFuselaje: 0, rpmMax: 1, rpmRalenti: 0, radioHelice: 0.3, factorEmergencia: 1, soplido: 0, cgTren: 0, cgNominal: 0.24,
   tren: tren(370, [0.05, -0.62, 0.19], [-1.5, -0.5, 0.07], 0.14), trenFijo: true, parFreno: 160, puntos: [[1.6, 0, 'nariz'], [0.8, -0.42, 'panza'], [-2.1, 0, 'cola'], [0.4, 0.62, 'cabina']], helice: { x: 1, y: 0 },
   vne: 230 * KMH, vTren: 99, vFlaps: [99, 99], gLimite: 5, gUltimo: 7.5, flaps: [0, 20, 50], qMando: 1000, rolido: 0.7, tiempoFlaps: 1.5, velocidades: { perdida: 14.6, rotacion: 16, aproximacion: 22, umbral: 19, mejorSubida: 20 },
@@ -85,13 +85,13 @@ export const FLOTA = { p51d: P51D, pa11: PA11, pa11f: flotador, pa11e: esquies, 
 export const REALES = {
   p51d: { perdida: [163, 151], max: [703, 7620], maxMar: 592, sube: 16.3, desp: 400 },
   pa11: { perdida: [64, 64], max: [180, 0], maxMar: 180, sube: 4.6, carga: 85, fuente: 'Manual Piper PA-11: 112 mph, 900 pies/min, pérdida 40 mph' },
-  dc3: { perdida: [123, 108], max: [370, 2600], maxMar: 340, sube: 5.7, carga: 1400, fuente: 'Ficha DC-3A: 230 mph a 8.500 pies, 1.130 pies/min, pérdida 67 mph' },
+  dc3: { perdida: [123, 108], max: [370, 2600], maxMar: 340, sube: 5.7, regimen: 0.83, carga: 2300, fuente: 'Ficha DC-3A: 230 mph a 8.500 pies, 1.130 pies/min con potencia continua y peso máximo, pérdida 67 mph' },
   catalina: { perdida: [112, 112], max: [314, 2130], maxMar: 288, sube: 5, carga: 1500, fuente: 'Ficha PBY-5A: 196 mph a 7.000 pies; subida entre 620 y 1.000 pies/min según peso' },
   spitfire: { perdida: [161, 137], max: [650, 7600], maxMar: 535, sube: 22.5, fuente: 'Notas del piloto Spitfire IX: pérdida 100 y 84 mph; 404 mph a 25.000 pies' },
-  bf109: { perdida: [170, 150], max: [630, 6600], maxMar: 525, sube: 18.5, fuente: 'Fichas Bf 109 G-6, DB 605 A a 1,3 ata' },
-  fw190: { perdida: [194, 172], max: [644, 6000], maxMar: 548, sube: 15.5, fuente: 'Fichas Fw 190 A-8' },
+  bf109: { perdida: [170, 150], max: [630, 6600], maxMar: 525, sube: 18.5, regimen: 0.88, fuente: 'Fichas Bf 109 G-6, DB 605 A a 1,3 ata (1.310 de 1.475 CV)' },
+  fw190: { perdida: [194, 172], max: [644, 6000], maxMar: 548, sube: 15.5, regimen: 0.86, fuente: 'Fichas Fw 190 A-8, subida a 2.400 vueltas' },
   meteor: { perdida: [185, 165], max: [890, 9000], maxMar: 940, sube: 37, carga: 500, fuente: 'Meteor F.4: 585 mph al nivel del mar, 7.350 pies/min' },
-  pulqui: { perdida: [190, 172], max: [1050, 6000], maxMar: 1040, sube: 30, carga: 700, fuente: 'Pulqui II: 1.080 km/h a 6.000 m, 25,5 a 30 m/s' },
-  lincoln: { perdida: [172, 147], max: [475, 5600], maxMar: 400, sube: 6, carga: 2500, fuente: 'Lincoln B.2: 319 mph sin carga a 18.500 pies; 295 cargado' },
-  planeador: { perdida: [54, 54], planeo: 30, hunde: 0.75, fuente: 'I.Ae. 34: 18 m, 19 m², 475 kg máximo, 230 km/h' },
+  pulqui: { perdida: [190, 172], max: [1050, 6000], maxMar: 1040, sube: 30, carga: 700, fuente: 'Pulqui II: 1.080 km/h a 6.000 m, 22,2 kN en banco (se descuenta la toma de aire); subida publicada 25,5 m/s' },
+  lincoln: { perdida: [172, 147], max: [475, 5600], maxMar: 400, sube: 6, regimen: 0.8, carga: 6000, fuente: 'Lincoln B.2: 319 mph sin carga a 18.500 pies; 295 cargado' },
+  planeador: { perdida: [54, 54], planeo: 30, hunde: 0.75, carga: 61, fuente: 'I.Ae. 34: 18 m, 19 m², 230 km/h; baja 0,75 m/s a 70 km/h con 22,7 kg/m²' },
 };
