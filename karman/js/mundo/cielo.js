@@ -10,7 +10,7 @@ export const U = {
   tCielo: { value: null }, uSol: { value: new THREE.Vector3(0, 1, 0) }, uColSol: { value: new THREE.Color() },
   uBruma: { value: 4.5e-6 }, uTiempo: { value: 0 }, tRuido: { value: null }, tGrano: { value: null },
   uSoplo: { value: -5 }, uMojado: { value: 0 }, uNevado: { value: 0 }, uNublado: { value: 0 }, // tiempo: viento, piso mojado, nieve, cielo cubierto
-  uGris: { value: new THREE.Vector3(1, 1, 1) }, uNoche: { value: 0 },
+  uGris: { value: new THREE.Vector3(1, 1, 1) }, uNoche: { value: 0 }, uGiro: { value: 0 }, uAlto: { value: 0 }, // giro: cuánto se corrió el planeta; alto: 0 abajo, 1 cuando el paisaje cercano ya no se ve
 };
 
 export const GLSL_AIRE = /* glsl */`
@@ -31,13 +31,39 @@ void aireEntre(vec3 rel, float yOjo, out vec3 T, out vec3 L){
   L = colorCielo(normalize(vec3(d.x, max(d.y, 0.) + .012, d.z))) * (1. - T);
 }`;
 
+
+// El planeta visto de lejos: curvo, con mares, nubes y el borde azul del aire. En millones de metros.
+export const GLSL_PLANETA = /* glsl */`
+uniform float uGiro;
+float masaAire(float mu){ return 1. / (max(mu, 0.) + .025); }
+vec3 estrellas(vec3 d){ vec3 c = vec3(0.); for (int i = 0; i < 2; i++) { float es = i == 0 ? 46. : 110.; float co = sqrt(max(0., 1. - d.z * d.z)); vec2 e = vec2(atan(d.y, d.x) * es, asin(clamp(d.z, -1., 1.)) * es), ce = floor(e), f = fract(e) - .5; float h = fract(sin(dot(ce, vec2(127.1, 311.7))) * 43758.5453), h2 = fract(h * 91.7); vec2 q = f - (vec2(h2, fract(h * 37.3)) - .5) * .7; q.x *= max(co, .05); c += vec3(.8 + .3 * h2, .92, 1.15 - .3 * h2) * (pow(h, 26.) * (i == 0 ? 3.4 : 1.)) * smoothstep(i == 0 ? .075 : .13, 0., length(q)); }
+  float vl = exp(-pow((d.z * .8 - .15 - d.x * .5 + d.y * .3) * 3.6, 2.)); return c + vec3(.05, .055, .07) * vl * (.4 + texture2D(tRuido, d.xy * 1.4 + d.z).r); }
+vec3 colorPlaneta(vec3 d, vec3 ojo, vec3 sol){
+  const float R = 6.36, H = .008; const vec3 B = vec3(.0464, .108, .265); float h = max(ojo.y, 10.) * 1e-6, mu = d.y, b = (R + h) * mu, cc = h * (2. * R + h), disc = b * b - cc, ex = exp(-h / H); vec3 c = vec3(0.); float col, hp; vec3 n; bool toca = b < 0. && disc > 0.;
+  if (toca) {
+    float t = cc / (-b + sqrt(disc)); vec3 p = d * t; float rh = length(p.xz), ang = atan(rh, R + h + p.y) * R; vec2 g = p.xz / max(rh, 1e-6) * ang + vec2(uGiro + ojo.x * 1e-6, ojo.z * 1e-6); n = normalize(vec3(p.x, R + h + p.y, p.z)); float mv = max(dot(n, -d), .0), ms = dot(n, sol);
+    float bajo = smoothstep(.02, .35, mv), n1 = texture2D(tRuido, g * .11 + .37).r, n2 = texture2D(tRuido, g * .9 + .1).g, n3 = texture2D(tRuido, g * 7.3).r, n4 = texture2D(tRuido, g * 31.).g;
+    float cerca = exp(-pow((g.x - .02) / .42, 2.)) * smoothstep(-2.2, -.9, g.y * 1. ), tierra = smoothstep(.47, .53, n1 * .75 + n2 * .16 + n3 * .06 + n4 * .03 + cerca * .5 - smoothstep(.5, 1.1, g.x) * smoothstep(3.4, 2.4, g.x) * .4);
+    vec3 suelo = mix(vec3(.13, .115, .07), vec3(.07, .095, .04), smoothstep(.4, .65, n2)) * (.65 + .7 * n3); float cord = exp(-pow((g.y + .12 + n1 * .1) / .09, 2.)) * cerca; suelo = mix(suelo, vec3(.50, .53, .58), smoothstep(.45, .7, cord * .7 + n3 * .35 + n4 * .15) * .9);
+    vec3 mar = vec3(.008, .022, .05); vec3 r = reflect(d, n); float brillo = pow(max(dot(r, sol), 0.), 90.) * .7 + pow(max(dot(r, sol), 0.), 9.) * .05; vec3 a = mix(mar + brillo, suelo, tierra);
+    float w1 = texture2D(tRuido, g * vec2(.42, .65) + n2 * .05).r, w2 = texture2D(tRuido, g * 2.7 + .2).r, w3 = texture2D(tRuido, g * 13. + n3 * .05).r; float nub = smoothstep(.55, .78, w1 * .58 + w2 * .27 + w3 * .15) * .92; a = mix(a, vec3(.62, .65, .69) * (.78 + .4 * w3), nub);
+    vec3 lz = exp(-B * masaAire(ms + .02)) * max(ms, 0.) * 1.3 + vec3(.05, .07, .11) * smoothstep(-.10, .12, ms); c = a * lz * 5.6; float ci = smoothstep(.05, -.12, ms) * tierra; c += vec3(1., .62, .25) * smoothstep(.80, .93, n4 * .6 + texture2D(tRuido, g * 90.).r * .4) * smoothstep(.55, .7, n2 + n3 * .2) * ci * .35 * (1. - nub);
+    col = (1. - ex) * masaAire(mv); hp = 0.;
+  } else {
+    n = vec3(0., 1., 0.); if (b >= 0.) { col = ex * masaAire(mu); hp = h; } else { float ta = -b, rt = sqrt(max((R + h) * (R + h) - b * b, 0.)); hp = max(rt - R, 0.); col = exp(-hp / H) * 80. - ex * masaAire(-mu); n = normalize(vec3(d.x * ta, R + h + d.y * ta, d.z * ta)); }
+  }
+  float ms = dot(n, sol), fase = .75 * (1. + pow(dot(d, sol), 2.)), mie = pow(max(dot(d, sol), 0.), 24.) * .8; vec3 tau = B * max(col, 0.), T = exp(-tau * .9), luz = exp(-B * masaAire(ms + .045) * exp(-hp / H) * .8) * smoothstep(-.16, .06, ms);
+  vec3 L = luz * (1. - exp(-tau)) * (fase * .95 + mie) * vec3(1., 1.02, 1.12) + vec3(.02, .035, .07) * (1. - exp(-tau * .5)) * smoothstep(-.32, .02, ms);
+  return c * T + L;
+}`;
+
 // La bruma de three.js se reemplaza por la nuestra, calculada por vértice (barata) y antes del mapeo de tonos.
 export function instalarAire() {
   const C = THREE.ShaderChunk;
-  C.fog_pars_vertex = `#ifdef USE_FOG\n${GLSL_AIRE}\nvarying vec3 vAireT; varying vec3 vAireL;\n#endif`;
-  C.fog_vertex = `#ifdef USE_FOG\n aireEntre((vec4(mvPosition.xyz, 0.) * viewMatrix).xyz, cameraPosition.y, vAireT, vAireL);\n#endif`;
-  C.fog_pars_fragment = `#ifdef USE_FOG\n varying vec3 vAireT; varying vec3 vAireL;\n#endif`;
-  C.opaque_fragment += `\n#ifdef USE_FOG\n gl_FragColor.rgb = gl_FragColor.rgb * vAireT + vAireL;\n#endif\n`;
+  C.fog_pars_vertex = `#ifdef USE_FOG\n${GLSL_AIRE}\nvarying vec3 vAireT; varying vec3 vAireL; varying float vLejos;\n#endif`;
+  C.fog_vertex = `#ifdef USE_FOG\n aireEntre((vec4(mvPosition.xyz, 0.) * viewMatrix).xyz, cameraPosition.y, vAireT, vAireL); vLejos = length(mvPosition.xyz);\n#endif`;
+  C.fog_pars_fragment = `#ifdef USE_FOG\n varying vec3 vAireT; varying vec3 vAireL; varying float vLejos; uniform float uAlto;\n#endif`;
+  C.opaque_fragment += `\n#ifdef USE_FOG\n if (uAlto > .001 && vLejos > 2500. && uAlto > fract(52.9829 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711, .00584))))) discard;\n gl_FragColor.rgb = gl_FragColor.rgb * vAireT + vAireL;\n#endif\n`;
   C.fog_fragment = '';
 }
 // Engancha los datos del aire a un material y permite tocar su código.
@@ -77,7 +103,8 @@ export class Cielo {
       depthWrite: false, depthTest: true, uniforms: { ...U, uInv: { value: new THREE.Matrix4() } },
       vertexShader: `uniform mat4 uInv; varying vec3 vD; void main(){ gl_Position = vec4(position.xy, .999999, 1.); vec4 p = uInv * vec4(position.xy, 1., 1.); vD = p.xyz / p.w; }`,
       fragmentShader: `${GLSL_AIRE}
-        uniform vec3 uColSol; uniform sampler2D tRuido; uniform float uTiempo, uNoche; varying vec3 vD;
+        uniform sampler2D tRuido; ${GLSL_PLANETA}
+        uniform vec3 uColSol; uniform float uTiempo, uNoche; varying vec3 vD;
         void main(){
           vec3 d = normalize(vD); vec3 c = colorCielo(d);
           float m = dot(d, uSol);
@@ -98,6 +125,7 @@ export class Cielo {
             float br = pow(h, 60.) * 7. + step(.80, h) * .12; c += vec3(.8 + .3 * h2, .92, 1.15 - .3 * h2) * br * smoothstep(.13, .0, length(q)) * uNoche * smoothstep(.0, .25, d.y) * (1. - uNublado);
             float vl = exp(-pow((d.y - .55 - d.x * .55) * 4.5, 2.)); c += vec3(.030, .034, .045) * vl * texture2D(tRuido, d.xy * 1.4).r * uNoche * (1. - uNublado);
           }
+          float ya = cameraPosition.y; if (ya > 1500.) { float k = max(smoothstep(9000., 26000., ya), smoothstep(1500., 4000., ya) * smoothstep(.004, -.012, d.y)); if (k > 0.) { vec3 p = colorPlaneta(d, cameraPosition, uSol) * mix(vec3(1.), vec3(.055, .082, .135), uNoche); float lu = dot(p, vec3(.3, .5, .2)); if (ya > 20000. && lu < .5) { float b = (6.36 + ya * 1e-6) * d.y, tap = b < 0. && b * b > ya * 1e-6 * (12.72 + ya * 1e-6) ? 0. : 1.; p += estrellas(vec3(d.x * cos(uGiro / 6.36) + d.y * sin(uGiro / 6.36), d.y * cos(uGiro / 6.36) - d.x * sin(uGiro / 6.36), d.z)) * smoothstep(25000., 90000., ya) * tap * exp(-lu * 9.) * .8; } c = mix(c, p, k); } }
           float disco = mix(smoothstep(.99994, .99997, m), smoothstep(.99990, .99993, m) * .10, uNoche) * (1. - uNublado);
           c += uColSol * (disco * 60. + .10 * pow(max(m, 0.), 350.) + .018 * pow(max(m, 0.), 28.));
           gl_FragColor = vec4(c, 1.);
@@ -197,6 +225,7 @@ export class Cielo {
   }
   // Sol y cielo según cuánta nube hay encima. Al atravesar la capa se despeja.
   mezclar(y) {
+    U.uAlto.value = THREE.MathUtils.smoothstep(y, 17000, 30000);
     const cub = this.tiempo.cubierto * (1 - THREE.MathUtils.smoothstep(y, TECHO[0], TECHO[1])), s = U.uSol.value, S = this.sol0, A = this.amb0; U.uNublado.value = cub;
     const lum = (A[0] + A[1] + A[2]) / 3 + (S[0] + S[1] + S[2]) / 3 * 0.055 * Math.max(0.12, s.y), g = this.hora.noche ? [0.75, 0.92, 1.2] : [0.95, 1, 1.07], G = g.map((v) => v * lum * 0.92); U.uGris.value.set(...G);
     const d = 1 - 0.955 * cub, t = S.map((v) => v * d); U.uColSol.value.setRGB(...t); const m = Math.max(...t, 1e-5); this.luz.color.setRGB(t[0] / m, t[1] / m, t[2] / m); const nc = this.hora.noche ? 2.6 : 1; this.luz.intensity = m * 0.22 * nc;
