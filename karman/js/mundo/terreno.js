@@ -1,6 +1,6 @@
 // Terreno por bandas de distancia. Cada banda tiene baldosas que se reciclan a medida que avanzás.
 import * as THREE from 'three';
-import { altura, cercaPista, PISTAS, AGUA, ruido } from './relieve.js';
+import { altura, cercaPista, pintaSuelo, PISTAS, AGUA, ruido } from './relieve.js';
 import { U, GLSL_AIRE, conAire } from './cielo.js';
 import { Bosque, Pastizal } from './arboles.js';
 
@@ -37,7 +37,7 @@ vec3 colorSuelo(out float mancha){
     c = mix(c, lin(70., 80., 44.) * (.4 + 1.1 * q3.b), m3 * .55 * smoothstep(.48, .66, n2.b)); brote = m1 * k1;
     gInc = -vec3(q1.r - .5, 0., q1.g - .5) * 1.7 * k1 - vec3(q2.r - .5, 0., q2.g - .5) * (1.5 * k2 * (1. - .5 * k1)) - vec3(q3.r - .5, 0., q3.g - .5) * .8;
     g = mix(.5, q1.b, k1); vec3 roca = mix(lin(94., 86., 80.), lin(142., 130., 118.), n3.b) * (.55 + .8 * g);
-    c = mix(c, roca, smoothstep(.20, .40, pend + (n3.r - .5) * .14));
+    c = mix(c, roca, max(smoothstep(.20, .40, pend + (n3.r - .5) * .14), smoothstep(780., 1150., y + 420. * (n2.r - .5)) * .8));
   #else
     g = mix(texture2D(tGrano, p / 9.).b, .5, smoothstep(60., 420., dist));
     c = mix(coiron, pasto, smoothstep(.40, .62, n2.r * .6 + n1.g * .4)); c = mix(c, tierra, smoothstep(.60, .74, n2.g * .55 + n3.b * .45) * .6); c = mix(c, c * vec3(.62, .74, .60), smoothstep(-3500., -7000., p.y) * .8);
@@ -60,12 +60,16 @@ vec3 colorSuelo(out float mancha){
     // Césped cortado del aeródromo, en franjas, con huellas y calvas
     float fr = .5 + .5 * smoothstep(-.15, .15, sin(p.x * .131)); vec4 q4 = texture2D(tPiso, p.yx / 5.3); float hoja = mix(.5, q4.b * .6 + q1.b * .4, k1);
     vec3 ces = mix(lin(110., 118., 56.), lin(128., 132., 66.), fr); ces = mix(ces, lin(158., 142., 88.), smoothstep(.44, .72, n2.g * .4 + n3.r * .6) * .75); ces = mix(ces, tierra, smoothstep(.70, .82, n3.b) * .6);
-    c = mix(c, ces * (.45 + 1.1 * hoja) * (.80 + .4 * n3.g), vPista); gInc = mix(gInc, -vec3(q4.r - .5, 0., q4.g - .5) * k1, vPista);
+    float cp = clamp(vPista, 0., 1.); c = mix(c, ces * (.45 + 1.1 * hoja) * (.80 + .4 * n3.g), cp); gInc = mix(gInc, -vec3(q4.r - .5, 0., q4.g - .5) * k1, cp);
   #endif
+  // Salar: costra blanca con polígonos
+  float sal = clamp(-vPista, 0., 1.);
+  if (sal > .01) { vec2 q = p / 5.5 + (n3.rg - .5) * 1.2, e = fract(q) - .5; vec2 id = floor(q); float d1 = 9., d2 = 9.; for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) { vec2 o = vec2(float(i), float(j)), h = fract(sin(vec2(dot(id + o, vec2(127.1, 311.7)), dot(id + o, vec2(269.5, 183.3)))) * 43758.5) - .5; float d = length(o + h * .8 - e); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+    float cresta = (1. - smoothstep(.02, .13, d2 - d1)) * (1. - smoothstep(60., 420., dist)); vec3 cs = mix(vec3(.60, .59, .57), vec3(.74, .73, .70), n3.r * .6 + n2.g * .4); cs = mix(cs, vec3(.50, .47, .43), smoothstep(.58, .74, n1.g * .5 + n2.r * .5) * .5); cs = mix(cs * .97, vec3(.86, .86, .85), cresta * .8); c = mix(c, cs, sal); gInc *= 1. - sal * .92; }
   c *= 1. - uMojado * .34;
-  float blanco = uNevado * smoothstep(.16, .50, vNor.y - .45 + (n3.r - .5) * .7 + (n2.g - .5) * .5) * (1. - brote * .45); c = mix(c, vec3(.74, .79, .87) * (.88 + .24 * g), blanco * .96); gInc *= 1. - blanco * .75;
+  float eterna = smoothstep(1420., 1600., y + 110. * (n2.r - .5)); float blanco = max(uNevado, eterna) * smoothstep(.16, .50, vNor.y - .45 + (n3.r - .5) * .7 + (n2.g - .5) * .5) * (1. - brote * .45); c = mix(c, vec3(.74, .79, .87) * (.88 + .24 * g), blanco * .96); gInc *= 1. - blanco * .75;
   // Sombras de nubes que pasan
-  float s = texture2D(tRuido, (p + vec2(uTiempo * 7., 0.)) / 11000. + .61).r; mancha = mix(.50, 1., smoothstep(.36, .54, s)); mancha = mix(mancha, 1., max(vPista * .6, uNublado));
+  float s = texture2D(tRuido, (p + vec2(uTiempo * 7., 0.)) / 11000. + .61).r; mancha = mix(.50, 1., smoothstep(.36, .54, s)); mancha = mix(mancha, 1., max(abs(vPista) * .6, uNublado));
   return c;
 }`;
 
@@ -152,7 +156,7 @@ export class Terreno {
       for (let i = 0; i <= nz; i++) { const z = zz(i), dz = zz(i - 1) - zz(i + 1); for (let j = 0; j < w; j++) {
         const o = (i + 1) * W + j + 1, q = i * w + j, h = H[o]; let nxv = -(H[o + 1] - H[o - 1]) / (2 * dx), nzv = -(H[o - W] - H[o + W]) / dz; const l = 1 / Math.sqrt(nxv * nxv + nzv * nzv + 1);
         P[q * 3] = j * dx; P[q * 3 + 1] = h; P[q * 3 + 2] = z; N[q * 3] = nxv * l; N[q * 3 + 1] = l; N[q * 3 + 2] = nzv * l;
-        Q[q] = b.arboles ? cercaPista(x0 + j * dx) * (1 - paso(90, 210, Math.abs(z + 60) )) : 0;
+        Q[q] = pintaSuelo(x0 + j * dx, z);
       } }
       // Las costuras entre bandas se tapan bajando la primera fila de la banda siguiente
       if (!b.arboles) for (let j = 0; j < w; j++) P[j * 3 + 1] -= b.ancho * 0.0012;

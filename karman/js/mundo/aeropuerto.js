@@ -43,7 +43,7 @@ export class Aeropuertos {
  { float cu = .5 + .5 * sin(vPW.x * 14.); vec3 n = texture2D(tRuido, (vPW.xy + vPW.zz * .3) / 11.).rgb, m = texture2D(tRuido, vec2(vPW.x + vPW.z, vPW.y * .12) / 3.1).rgb; diffuseColor.rgb *= .80 + .24 * n.r + .20 * (m.g - .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .10, .055), smoothstep(.62, .80, m.b * .55 + n.g * .45) * .45 * smoothstep(.02, .10, diffuseColor.g)); // chapa con chorreaduras y óxido
  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.76, .81, .88), uNevado * smoothstep(.35, .75, vNW.y + (n.r - .5) * .4)); }`); });
     for (const p of PISTAS) {
-      const g = new THREE.Group(); g.position.x = p.x0; this.g.add(g); const largo = p.x1 - p.x0;
+      const g = new THREE.Group(); g.position.set(p.x0, p.h, 0); p.grupo = g; this.g.add(g); const largo = p.x1 - p.x0;
       const q = new THREE.PlaneGeometry(largo + 120, p.ancho + 8, 60, 2); q.rotateX(-Math.PI / 2); q.translate(largo / 2, 0.03, 0); g.add(this.pista(q, p, largo, num));
       const cosas = [];
       if (p.base) {
@@ -61,17 +61,27 @@ export class Aeropuertos {
         cosas.push(pinta(caja(578, .55, -28, 1.2, .8, .7), 0xa81a0c), pinta(tubo([578.6, .7, -28], [579.8, .9, -28], .03, .03, 4), 0x222222));
         for (let i = 0; i < 26; i++) { const a = 380 + i * 34; cosas.push(pinta(tubo([a, 0, -190], [a, 8, -190], .13, .09, 5), 0x5d4a35), pinta(caja(a, 7.4, -190, .1, .1, 1.8), 0x5d4a35)); for (const s of [-.75, .75]) cosas.push(pinta(caja(a + 17, 7.3, -190 + s, 34, .025, .025), 0x2a2a2a)); }
         for (let i = 0; i < 5; i++) { const a = 850 + i * 26 + (i % 2) * 7, w = 9 + (i % 3) * 2, zc = -226 - (i % 2) * 12; cosas.push(pinta(caja(a, 1.7, zc, w, 3.4, 7), [0xe5e0d0, 0xb9c4b8, 0xd8c39a][i % 3])); const t = new THREE.ConeGeometry(w * .74, 2.4, 4); t.rotateY(Math.PI / 4); t.scale(1, 1, .72); t.translate(a, 4.5, zc); cosas.push(pinta(t, [0xa03a22, 0x5c665e, 0x7a4a36][(i * 2) % 3]), pinta(caja(a - w * .2, 1.7, zc + 3.55, 1.1, 1.2, .05), 0x2a3c42), pinta(caja(a + w * .22, 1.3, zc + 3.55, 1, 2.2, .05), 0x5d3b26)); }
+      } else if (p.sola) { this.puesto(p, largo, cosas);
       } else {
         cosas.push(...hangar(300, -70, 22, 24, 9)); cosas.push(pinta(caja(350, 2.2, -72, 14, 4.4, 8), 0xe5e0d0)); const t = new THREE.ConeGeometry(11, 3.4, 4); t.rotateY(Math.PI / 4); t.scale(1, 1, 0.62); t.translate(350, 6.1, -72); cosas.push(pinta(t, 0xa03a22));
         cosas.push(...[0, 1, 2, 3].map((i) => pinta(tubo([392 + (i & 1) * 3, 0, -76 + (i >> 1) * 3], [393.5, 13, -74.5], 0.09, 0.05, 5), 0x9aa0a0))); const m = new THREE.CylinderGeometry(2.6, 2.6, 0.08, 18); m.rotateX(Math.PI / 2); m.translate(393.5, 13, -73.8); cosas.push(pinta(m, 0xb9bfbf));
       }
       // Alambrado, balizas y conos
-      for (let x = -200; x < largo + 200; x += 9) { cosas.push(pinta(caja(x, 0.65, -205, 0.14, 1.3, 0.14), 0x6a5a45)); } for (const y of [0.5, 0.85, 1.2]) cosas.push(pinta(caja(largo / 2, y, -205, largo + 400, 0.02, 0.02), 0x8a8a84));
-      for (let x = 0; x <= largo; x += 60) for (const s of [-1, 1]) { cosas.push(pinta(caja(x, 0.17, s * (p.ancho / 2 + 1.6), 0.22, 0.34, 0.22), p.tipo === 'asfalto' ? 0xf4e7b0 : 0xffffff, 0.6)); }
+      if (!p.sola) for (let x = -200; x < largo + 200; x += 9) { cosas.push(pinta(caja(x, 0.65, -205, 0.14, 1.3, 0.14), 0x6a5a45)); } if (!p.sola) for (const y of [0.5, 0.85, 1.2]) cosas.push(pinta(caja(largo / 2, y, -205, largo + 400, 0.02, 0.02), 0x8a8a84));
+      for (let x = 0; x <= largo; x += 60) for (const s of [-1, 1]) { cosas.push(pinta(caja(x, 0.17, s * (p.ancho / 2 + 1.6), 0.22, 0.34, 0.22), p.tipo === 'asfalto' ? 0xf4e7b0 : p.tipo === 'nieve' ? 0x17171a : p.tipo === 'sal' ? 0xd2410f : 0xffffff, 0.6)); }
       const ed = new THREE.Mesh(unirColor(cosas), matEd); ed.receiveShadow = true; g.add(ed);
-      this.sombras(g, p);
-      this.papi(g, p, largo); this.manga(g, p.base ? 396 : 140, p.base ? -34 : -58); this.luces(g, p, largo);
+      if (!p.sola) this.sombras(g, p);
+      if (p.base) this.papi(g, p, largo); this.manga(g, p.base ? 396 : 140, p.base ? -34 : -58); this.luces(g, p, largo);
     }
+  }
+  // Campos solitarios: el puesto de altura, el campamento del glaciar y el polígono del salar
+  puesto(p, largo, L) {
+    const casa = (x, z, w, h, d, pared, techo) => { L.push(pinta(caja(x, h / 2, z, w, h, d), pared)); const t = new THREE.CylinderGeometry(d * 0.62, d * 0.62, w + 0.8, 3, 1); t.rotateX(Math.PI / 2); t.rotateY(Math.PI / 2); t.scale(1, 0.62, 1); t.translate(x, h + d * 0.19, z); L.push(pinta(t, techo), pinta(caja(x - w * 0.22, h * 0.52, z + d / 2 + 0.03, 1.1, 1, 0.06), 0x24343a), pinta(caja(x + w * 0.2, h * 0.38, z + d / 2 + 0.03, 1, h * 0.72, 0.06), 0x54331f)); };
+    const mastil = (x, z, h) => { for (const [a, b] of [[-1, -1], [1, -1], [0, 1.2]]) L.push(pinta(tubo([x + a, 0, z + b], [x + a * 0.15, h, z + b * 0.15], 0.07, 0.04, 5), 0xa8aaa6)); for (let y = 2; y < h; y += 2) { const k = 1 - y / h * 0.85; L.push(pinta(caja(x, y, z, 2 * k, 0.05, 0.05), 0xa8aaa6)); } };
+    const x = largo * 0.45;
+    if (p.id === 'paso') { casa(x, -34, 9, 2.9, 5.5, 0x8a8378, 0x6a2718); casa(x + 11, -36, 4, 2.4, 3.6, 0x7a7368, 0x3d4542); mastil(x + 20, -34, 17); L.push(pinta(tubo([x + 7, 0, -31], [x + 7, 1.2, -31], .06, .06, 5), 0xeeeae0), pinta(caja(x + 7, 1.7, -31, 1.1, 1, .9), 0xeeeae0)); for (let i = 0; i < 40; i++) L.push(pinta(caja(x - 18 + i * 1.05, .45, -27.5, 1.1, .9 - (i * 7 % 5) * .06, .7), i % 3 ? 0x7d766b : 0x6a635a)); }
+    if (p.id === 'glaciar') { for (let i = 0; i < 3; i++) { const t = new THREE.CylinderGeometry(1.9, 1.9, 5, 14, 1, false, 0, Math.PI); t.rotateX(-Math.PI / 2); t.rotateY(Math.PI / 2); t.translate(x + i * 8, 0, -32); L.push(pinta(t, i === 1 ? 0xc05a18 : 0x9a3520)); } mastil(x + 26, -34, 9); for (let i = 0; i < 12; i++) L.push(pinta(caja(x - 7 + (i % 4) * .8, .35 + ((i / 4) | 0) * .6, -30, .7, .55, .6), 0x6a5236)); }
+    if (p.id === 'salar') { L.push(...hangar(x, -110, 44, 36, 14)); casa(x + 44, -104, 14, 3, 6, 0xd9d2c0, 0x5c665e); mastil(x + 62, -106, 24); const c = new THREE.CylinderGeometry(3, 3, 3.4, 18); c.translate(x - 38, 8, -112); L.push(pinta(c, 0xcfc9b8)); for (const s of [-2, 2]) L.push(pinta(tubo([x - 38 + s, 0, -112], [x - 38 + s, 7, -112], .16, .16, 5), 0x6b6a64)); L.push(...camion(x + 20, -84)); }
   }
   pista(geo, p, largo, num) {
     const m = conAire(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), (s) => {
@@ -95,7 +105,10 @@ export class Aeropuertos {
           bl = max(bl, caja(u, 300., 345., fx) * caja(abs(z), 6., 12., fz)); bl = max(bl, caja(u, 150., 172., fx) * (caja(abs(z), 6., 7.8, fz) + caja(abs(z), 8.8, 10.6, fz)));
           bl = max(bl, caja(abs(z), A - 1.4, A - .5, fz)); bl = max(bl, caja(u, 0., 1.8, fx) * step(abs(z), A));
           vec2 q = vec2(zz / 13. + .5, (u - 48.) / 20.); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) bl = max(bl, texture2D(tNum, vec2((x < L * .5 ? 0. : .5) + (1. - q.x) * .5, q.y)).r);
-          bl *= .92 - .30 * smoothstep(.35, .9, n2.b) - .35 * smoothstep(.52, .8, g); bl *= 1. - goma * .6; c = mix(c, vec3(.74, .73, .69), bl);` : `
+          bl *= .92 - .30 * smoothstep(.35, .9, n2.b) - .35 * smoothstep(.52, .8, g); bl *= 1. - goma * .6; c = mix(c, vec3(.74, .73, .69), bl);` : p.tipo === 'nieve' ? `
+          vec3 c = mix(vec3(.70, .75, .84), vec3(.80, .84, .90), n1.r) * (.86 + .22 * g); float hu = exp(-pow((abs(z) - 1.2) / .5, 2.)); c *= 1. - hu * .22; borde *= .75;` : p.tipo === 'sal' ? `
+          vec3 c = mix(vec3(.60, .59, .57), vec3(.72, .71, .69), n1.r) * (.9 + .16 * g); float hu = exp(-pow((abs(z) - 2.4) / 1.1, 2.)); c = mix(c, vec3(.36, .33, .30), hu * .4 * smoothstep(.3, .6, n1.g)); float u = min(x, L - x); c = mix(c, vec3(.10), (caja(u, 6., 34., fx) * caja(abs(z), 3., A - 3., fz) * caja(fract(abs(z) / 5.), .2, .6, fz / 5.) + caja(abs(z), A - 1.6, A - .5, fz) * caja(fract(x / 40.), 0., .5, fx / 40.)) * .7);` : p.tipo === 'tierra' ? `
+          vec3 c = mix(vec3(.20, .155, .105), vec3(.30, .24, .17), n1.r) * (.65 + .65 * g); float hu = exp(-pow((abs(z) - 1.6) / .7, 2.)); c *= 1. - hu * .22; c = mix(c, vec3(.34, .31, .28), smoothstep(.6, .75, n2.b) * .5);` : `
           vec3 c = mix(vec3(.19, .215, .045), vec3(.33, .27, .075), n1.r) * (.6 + .7 * g); float hu = exp(-pow((abs(z) - 1.8) / .8, 2.)); c = mix(c, vec3(.20, .145, .085), hu * .55 * smoothstep(.3, .6, n1.g)); borde *= .8;`}
           ${p.tipo === 'asfalto' ? 'gAgua = uMojado * (.42 + .58 * smoothstep(.50, .74, n1.r * .55 + n2.g * .30 + n2.r * .15));' : ''}
           c *= 1. - uMojado * .42; float nv = uNevado * smoothstep(.40, .62, n2.r * .5 + n1.b * .3 + .25 * smoothstep(3., A, abs(z)) + (g - .5) * .25 - .12 * exp(-pow((abs(z) - 2.) / .7, 2.))); c = mix(c, vec3(.74, .79, .87) * (.85 + .3 * g), nv * .92); gAgua *= 1. - nv;
