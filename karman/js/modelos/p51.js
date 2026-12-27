@@ -317,7 +317,7 @@ export function crearP51(tex = {}) {
   partes.cola = { piv: pc, movil: mc, rueda: wc };
 
   // Luces de navegación
-  const luz = (c, p) => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: c })); o.position.set(...p); raiz.add(o); return o; };
+  const luz = (c, p) => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6).scale(2.2, 0.8, 0.8), new THREE.MeshBasicMaterial({ color: c })); o.position.set(...p); raiz.add(o); return o; };
   const zl = 5.62, xl = X(3.35);
   partes.luces = [luz(0x30ff60, [xl, yAla(zl), zl]), luz(0xff3020, [xl, yAla(zl), -zl]), luz(0xffffff, [X(9.84), 0.6 + Y0, 0])];
 

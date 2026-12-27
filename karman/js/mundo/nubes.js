@@ -20,7 +20,8 @@ export class Nubes {
       transparent: true, depthWrite: false, uniforms: { ...U, tNubes: { value: tex }, uAmb: { value: new THREE.Vector3(1, 1, 1) } },
       vertexShader: `${GLSL_AIRE} attribute vec4 iA, iB; varying vec2 vUv; varying float vA, vGiro; varying vec3 vT, vL; varying vec3 vRel;
         void main(){ vec3 c = vec3(iA.xyz); float el = iB.w; vec3 rel = c; // relativo al ojo en x
-          vec3 p = rel + vec3(position.x * abs(iA.w), position.y * el, 0.); vRel = p;
+          vec2 dd = rel.xz / max(1., length(rel.xz)); float gira = smoothstep(300., 1600., length(rel.xz)); vec2 de = normalize(mix(vec2(1., 0.), vec2(-dd.y, dd.x), gira) + vec2(1e-4, 0.)); // miran al ojo: si no, de punta se ven como tiras
+          vec3 p = rel + vec3(position.x * abs(iA.w) * de.x, position.y * el, position.x * abs(iA.w) * de.y); vRel = p;
           float tipo = iB.x; vGiro = sign(iA.w); vUv = (vec2(position.x * sign(iA.w) + .5, position.y) * .98 + .01 + vec2(mod(tipo, 2.), 3. - floor(tipo / 2.))) * vec2(.5, .25);
           vA = iB.y * smoothstep(20., 260., length(rel.xz) * step(rel.z, 0.) + 260. * step(0., iB.z)); aireEntre(p, cameraPosition.y, vT, vL);
           gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.); }`,

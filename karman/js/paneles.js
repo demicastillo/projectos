@@ -1,4 +1,5 @@
 // Las hojas del hangar: elegir avión, la libreta, el mapa, el taller y las opciones. Y preparar cada salida.
+import { RAREZAS, DE_LA_HISTORIA } from './rarezas.js';
 import { h, fila, boton, lista, tabla } from './hoja.js';
 import { FLOTA } from './fisica/flota.js';
 import { MEDALLAS, SELLOS } from './bitacora.js';
@@ -62,7 +63,7 @@ export class Paneles {
     else if (tab === 'sel') L = [lista(SELLOS.map((s) => ({ n: s.t, d: s.p, nota: b.sellos[s.id] ? FECHA(b.sellos[s.id]) : '', cerrado: !b.sellos[s.id], f: () => {} })))];
     else if (tab === 'fot') L = x.fotos.length ? [h('div', { class: 'fotos' }, [...x.fotos].reverse().map((f, i) => h('figure', { style: `--g:${(i * 37 % 7 - 3) * 0.5}deg` }, h('img', { src: f.d, alt: `Foto del ${FECHA(f.f)}` }), h('figcaption', {}, FECHA(f.f)))))] : [p('Acá se pegan las fotos. En pleno vuelo: pausa, Modo foto.')];
     else if (tab === 'rec') { const N = [...CARRERAS.map((c) => [c.id, c.titulo, RELOJ]), ...COMBATES.map((c) => [c.id, c.titulo, (v) => `${v} derribos`]), ...BOMBARDEOS.map((c) => [c.id, c.titulo, (v) => `${v} m`]), ...COHETES.map((c) => [c.id, c.titulo, c.escribe || String])].filter(([id]) => x.records[id] !== undefined); L = N.length ? [tabla(N.map(([id, n, f]) => [n, f(x.records[id])]))] : [p('Los récords salen de las carreras, los combates, las bombas y los cohetes.')]; }
-    else L = [p(x.dial.length ? `Señales encontradas en el dial: ${x.dial.length}` : 'En la radio del hangar hay más de lo que parece. Movela despacio.', 'sub'), tabla((this.radio.rarezas?.() || []).map((r) => [r.n, x.dial.includes(r.id) ? 'la oíste' : 'todavía no']))];
+    else L = [p(x.dial.length ? 'Señales que ya encontraste, y dónde buscar las otras.' : 'En la radio del hangar hay más de lo que parece. Movela despacio.', 'sub'), lista([...RAREZAS.map((r) => (x.dial.includes(r.id) ? { n: r.n, d: '', nota: 'oída', f: () => {} } : { n: r.p, d: '', nota: '', cerrado: true, f: () => {} })), ...x.dial.filter((i) => DE_LA_HISTORIA[i]).map((i) => ({ n: DE_LA_HISTORIA[i], d: '', nota: 'oída', f: () => {} }))])];
     this.hoja.abrir({ titulo: 'Libreta', sub: x.pj?.nombre || '', pestanas: [['hist', 'Historia'], ['vue', 'Vuelos'], ['sel', 'Sellos'], ['med', 'Medallas'], ['fot', 'Fotos'], ['rec', 'Récords'], ['dia', 'Dial']], pestana: tab, alCambiar: re, cuerpo: L, pie, alCerrar: () => this.volver() });
   }
 

@@ -202,7 +202,7 @@ export function crearModelo(id) {
   // Fierros sueltos, luces y piel
   if (metal.length) pon(unir(metal), M.metal); if (oscuro.length) pon(unir(oscuro), M.oscuro); if (cromo.length) pon(unir(cromo), M.cromo);
   pon(soldarNormales(unir(piel), 50), M.piel);
-  const tip = ala.at(-1), luz = (c, q) => { const o = new THREE.Mesh(new THREE.SphereGeometry(.035 + cj.semi * .0015, 8, 6), new THREE.MeshBasicMaterial({ color: c })); o.position.set(...q); raiz.add(o); return o; };
+  const tip = ala.at(-1), luz = (c, q) => { const o = new THREE.Mesh(new THREE.SphereGeometry(.028 + cj.semi * .0012, 8, 6).scale(2.2, .8, .8), new THREE.MeshBasicMaterial({ color: c })); o.position.set(...q); raiz.add(o); return o; };
   p.luces = [luz(0x30ff60, [tip[1] - .1, tip[3], tip[0] - .05]), luz(0xff3020, [tip[1] - .1, tip[3], -tip[0] + .05]), luz(0xffffff, [cj.x0 + .1, f.fus.at(-1)[1] + .02, 0])];
   p.punta = [tip[1] - tip[2] * .8, tip[3], tip[0]]; p.largo = L; p.alto = A; p.ancho = cj.semi * 2; p.cohete = f.cohete; p.via = f.via;
   return new Modelo(raiz, p, M, d);

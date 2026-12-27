@@ -1,6 +1,7 @@
 // Las voces por radio en vuelo y la radio del hangar, que se sintoniza a mano.
 import { FRASES, AUDIO } from './voces-datos.js';
 import { ESTACIONES } from './papeles.js';
+import { RAREZAS } from './rarezas.js';
 const lim = (v, a, b) => Math.min(b, Math.max(a, v)), hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
 export class Voces {
@@ -51,7 +52,7 @@ export class Radio {
   constructor(son, voces) { this.s = son; this.v = voces; this.t = 0; this.q = {}; this.prox = {}; this.paso = {}; }
   armar() {
     const s = this.s, c = s.c, n = (t, f, q, g) => { const x = c.createBiquadFilter(); x.type = t; x.frequency.value = f; x.Q.value = q; if (g) x.gain.value = g; return x; }; this.sal = c.createGain(); this.sal.gain.value = 0; this.en = c.createGain(); this.en.connect(n('highpass', 210, 0.7)).connect(n('peaking', 900, 1.2, 5)).connect(n('lowpass', 3700, 1)).connect(this.sal).connect(s.sal);
-    this.g = {}; for (const e of ESTACIONES) { const g = c.createGain(); g.gain.value = 0; g.connect(this.en); this.g[e.id] = g; } s.mus.connect(this.g.musica);
+    this.g = {}; for (const e of ESTACIONES) { const g = c.createGain(); g.gain.value = 0; g.connect(this.en); this.g[e.id] = g; } for (const e of RAREZAS) { const g = c.createGain(); g.gain.value = 0; g.connect(this.en); this.g[e.id] = g; } s.mus.connect(this.g.musica);
     const r = c.createBufferSource(); r.buffer = s.ruidoB; r.loop = true; this.gr = c.createGain(); this.gr.gain.value = 0; r.connect(this.gr).connect(this.en); r.start(); this.sil = c.createOscillator(); this.gSil = c.createGain(); this.gSil.gain.value = 0; this.sil.connect(this.gSil).connect(this.en); this.sil.start(); this.lista = true;
   }
   nota(f, t, dur, vol, a, tipo = 'sine') { const c = this.s.c, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.setValueAtTime(vol, t + Math.max(0.01, dur - 0.012)); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g).connect(a); o.start(t); o.stop(t + dur + 0.02); }
@@ -72,7 +73,10 @@ export class Radio {
   actualizar(dt, dial, cerca, prendida) {
     const s = this.s; if (!s.listo) return; if (!this.lista) this.armar(); this.t += dt; const vol = prendida ? 0.22 + cerca * 0.62 : 0; s.a(this.sal.gain, vol, 0.15); if (!prendida) { s.sintonia = 0; return; } let m = 0, dist = 1, cual = null; const ya = s.c.currentTime;
     for (const e of ESTACIONES) { const d = Math.abs(dial - e.x), q = Math.exp(-((d / 0.021) ** 2)); this.q[e.id] = q; if (d < dist) { dist = d; cual = e.id; } m = Math.max(m, q); s.a(this.g[e.id].gain, q < 0.02 ? 0 : q * (0.82 + 0.18 * Math.sin(this.t * 0.7 + e.x * 30)), 0.04); if (e.id !== 'musica' && q > 0.02) { let p = this.prox[e.id] ?? 0; if (p < ya + 0.25) this.prox[e.id] = this.programar(e.id, Math.max(p, ya + 0.05)); } }
-    if (this.tapada) { const y = Math.exp(-(((dial - this.tapada) / 0.02) ** 2)); m = Math.max(m, y * 0.93); } s.sintonia = this.q.musica; this.cual = m > 0.35 ? cual : null; s.a(this.gr.gain, 0.012 + 0.15 * (1 - m) * (0.7 + 0.3 * Math.sin(this.t * 2.3) * Math.sin(this.t * 0.9)), 0.05); const f = dist > 0.008 && dist < 0.045; s.a(this.gSil.gain, f ? 0.018 * (1 - dist / 0.045) : 0, 0.05); s.a(this.sil.frequency, 180 + dist * 52000, 0.03);
+    // Las rarezas son finas: hay que pasar despacio. Oírla tres segundos seguidos la anota
+    const M = this.mundo?.(); this.rara = null; if (M && !this.tapada) for (const e of RAREZAS) { const d = Math.abs(dial - e.x), q = d < 0.03 && e.si(M.hora, M.tiempo) ? Math.exp(-((d / 0.0095) ** 2)) : 0; s.a(this.g[e.id].gain, q < 0.03 ? 0 : q, 0.04); if (q < 0.03) continue; m = Math.max(m, q); if (q > 0.4) this.rara = e; const p = this.prox[e.id] ?? 0; if (p < ya + 0.25) this.prox[e.id] = e.toca(this, Math.max(p, ya + 0.05), this.g[e.id], this.paso[e.id] = (this.paso[e.id] ?? -1) + 1); }
+    if (this.rara && cerca) { this.oye = this.oida === this.rara ? (this.oye || 0) + dt : 0; this.oida = this.rara; if (this.oye > 3) { this.oye = -1e9; this.alOir?.(this.rara); } } else { this.oye = 0; this.oida = null; }
+    if (this.tapada) { const y = Math.exp(-(((dial - this.tapada) / 0.02) ** 2)); m = Math.max(m, y * 0.93); } s.sintonia = this.q.musica; this.cual = this.rara ? null : m > 0.35 ? cual : null; s.a(this.gr.gain, 0.012 + 0.15 * (1 - m) * (0.7 + 0.3 * Math.sin(this.t * 2.3) * Math.sin(this.t * 0.9)), 0.05); const f = dist > 0.008 && dist < 0.045; s.a(this.gSil.gain, f ? 0.018 * (1 - dist / 0.045) : 0, 0.05); s.a(this.sil.frequency, 180 + dist * 52000, 0.03);
   }
   apagar() { if (this.lista) this.s.a(this.sal.gain, 0, 0.1); this.s.sintonia = 0; }
 }

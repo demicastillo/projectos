@@ -1,4 +1,5 @@
 // Junta todo lo que se ve. No sabe nada de botones ni de reglas del juego.
+import { ponerArte } from './modelos/arte.js';
 import * as THREE from 'three';
 import { estacion } from './historia/paso.js';
 import { Cielo, U, HORAS, TIEMPOS, instalarAire } from './mundo/cielo.js';
@@ -43,10 +44,13 @@ export class Escena {
         { vec3 q = diffuseColor.rgb; float k = ${m === M.pintura ? '1.' : 'smoothstep(.10, .30, q.r - max(q.g, q.b) * 1.6)'}; float b = ${m === M.pintura ? '1.' : 'clamp(q.r / .38, 0., 1.35)'}; float f = uFrente > -8. ? smoothstep(uFrente - .06, uFrente + .06, vMundoP.x + sin(vMundoP.y * 9.) * .05) : 1.; diffuseColor.rgb = mix(q, mix(uViejo, uNuevo, f) * b, k); }`); }; m.customProgramCacheKey = () => (m === M.pintura ? 'pintura' : 'piel'); }
   }
   pintar(c, x = null) { if (x === null) { this.pint.uNuevo.value.set(c); this.pint.uViejo.value.set(c); this.pint.uFrente.value = -9; } else { this.pint.uViejo.value.copy(this.pint.uNuevo.value); this.pint.uNuevo.value.set(c); this.pint.uFrente.value = x; } }
+  // El dibujo de la trompa y el parche van en el Mustang; la campera y el casco, en quien maneja
+  arte(d, p) { if (this._arte === `${d} ${p}`) return; this._arte = `${d} ${p}`; ponerArte(this.pampero.m, d, p); }
+  vestir() { const M = this.modelo.M, t = this.traje; if (t) { M.tela?.color.set(t[0]); M.cuero?.color.set(t[1]); } }
   // Cambia el avión que se maneja. El Pampero queda siempre armado; los demás se arman al pedirlos
   poner(id) {
     if (id === this.id) return; if (this.nave !== this.pampero) this.nave.quitar(); else this.pampero.m.raiz.visible = false; this.id = id;
-    if (id === 'p51d') { this.nave = this.pampero; this.nave.m.raiz.visible = true; } else { this.nave = naveDe(this.s, id); this.tenir(this.nave.m); } this.modelo = this.nave.m; const p = this.modelo.p; this.camara.talla = p.largo ? THREE.MathUtils.clamp(Math.max(p.largo, p.alto * 2.4) / 9.8, 0.72, 2.1) : 1;
+    if (id === 'p51d') { this.nave = this.pampero; this.nave.m.raiz.visible = true; } else { this.nave = naveDe(this.s, id); this.tenir(this.nave.m); } this.modelo = this.nave.m; this.vestir(); const p = this.modelo.p; this.camara.talla = p.largo ? THREE.MathUtils.clamp(Math.max(p.largo, p.alto * 2.4) / 9.8, 0.72, 2.1) : 1;
   }
   // Otro avión en escena: enemigo, compañero o fantasma. Se le pasa cualquier cosa con x, y, theta, phi
   sumar(id, a, op = {}) { const n = id === 'p51d' ? new Nave(this.s, crearP51(this.tex), this.tex.humo) : naveDe(this.s, id); if (op.fantasma) n.fantasma(op.color); n.a = a; this.otros.add(n); return n; }
