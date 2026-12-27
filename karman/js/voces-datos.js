@@ -12,6 +12,20 @@ export const FRASES = {
 
 // Lo que dicen los de afuera se oye en su idioma y se lee en castellano
 export const SUB = {
+  'I fly the mail, darling, no soy cartero. Esto cayó del respaldo cuando moviste el asiento.': 'Yo vuelo el correo, querida, no soy cartero. Esto cayó del respaldo cuando moviste el asiento.',
+  'Es stupid idea. La montaña no devuelve planeadores.': 'Es una idea estúpida. La montaña no devuelve planeadores.',
+  'Don’t look at me like that. Es la misma cara.': 'No me mires así. Es la misma cara.',
+  'Suelto. Good luck. No me hagas venir a buscarte.': 'Suelto. Suerte. No me hagas venir a buscarte.',
+  'E allora che passi. Que pase por todo, ecco. E dopo se ne va a farse benedire.': 'Y entonces que pase. Que pase por todo, eso. Y después que se vaya a pasear.',
+  'Ciento veintidós planillas. Nadie leyó ninguna. Is almost an insult.': 'Ciento veintidós planillas. Nadie leyó ninguna. Es casi un insulto.',
+  'Sorry. La hice yo.': 'Perdón. La hice yo.',
+  'We cleared it. Creo que le peinamos al chofer.': 'Lo pasamos. Creo que peinamos al chofer.',
+  'Six thousand. Dejalo derechito y lo agarro.': 'Seis mil. Dejalo derechito y lo agarro.',
+  'Mío. I have control. Andá, andá.': 'Mío. Lo tengo yo. Andá, andá.',
+  'La sento. Hace bip. Tutti la sentono, da qui a Mosca.': 'La oigo. Hace bip. La oyen todos, de acá a Moscú.',
+  'Eccola. Se ne va.': 'Ahí está. Se va.',
+  'Y yo. Vine por la ruta, darling, como la gente.': 'Y yo. Vine por la ruta, querida, como la gente.',
+  'E se non si racconta, resta lei la che ha sbagliato. Para siempre.': 'Y si no se cuenta, la que se equivocó sigue siendo ella. Para siempre.',
   'Говорит Москва. Работают все радиостанции Советского Союза.': 'Aquí Moscú. Transmiten todas las radios de la Unión Soviética.',
   'Первый в мире космический корабль «Восток» с человеком на борту.': 'La primera nave espacial del mundo, la Vostok, con un hombre a bordo.',
   'Пилотом-космонавтом является гражданин Союза, лётчик, майор Гагарин Юрий Алексеевич.': 'La pilotea un ciudadano de la Unión, el aviador mayor Yuri Alekséievich Gagarin.',

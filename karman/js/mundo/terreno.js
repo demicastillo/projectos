@@ -102,7 +102,7 @@ export class Terreno {
   filas(b) { const f = []; for (let i = 0; i <= b.filas; i++) f.push(b.z0 + (b.z1 - b.z0) * Math.pow(i / b.filas, b.exp)); return f; }
 
   agua(tNormal) {
-    const zs = [420, -300, -500, -800, -1200, -1800, -2600, -3800, -5500, -8000, -12000, -20000, -47000], xs = []; for (let i = -24; i <= 24; i++) xs.push(Math.sign(i) * Math.pow(Math.abs(i) / 24, 1.6) * 60000);
+    const zs = [40000, 14000, 5000, 1800, 420, -300, -500, -800, -1200, -1800, -2600, -3800, -5500, -8000, -12000, -20000, -47000], xs = []; for (let i = -24; i <= 24; i++) xs.push(Math.sign(i) * Math.pow(Math.abs(i) / 24, 1.6) * 60000);
     const pos = [], ix = []; zs.forEach((z) => xs.forEach((x) => pos.push(x, 0, z)));
     for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < xs.length - 1; j++) { const a = i * xs.length + j, c = a + xs.length; ix.push(a, a + 1, c, a + 1, c + 1, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix);

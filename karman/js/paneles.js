@@ -51,7 +51,7 @@ export class Paneles {
     const salir = async (rev) => { this.voces.callar(); this.hoja.cerrar(true); const L = e.fallas || sortear(FLOTA[e.avion], Math.random, (this.x.taller[e.avion] || 0) / 100); const q = rev ? await revisar(this.dia, e.avion, L) : L; const m = e.armar(d); m.fallas = q || []; if (e.semilla !== undefined && !m.delDia) m.alGanar = (J) => { this.x.nEnc++; }; this.volar(m); };
     pinta();
   }
-  parte(t, hora = 'siete') { this.voces.callar(); for (const l of lineasParte(t, hora)) this.voces.di('paso', l); }
+  parte(t, hora = 'siete') { this.voces.callar(); const p = this.x.parte, cola = p ? ['Que te sea leve.', 'Abríguese el que salga.', 'Eso es todo.'][p.z] ?? '' : undefined; for (const l of lineasParte(t, hora, cola)) this.voces.di(p ? 'yo' : 'paso', l, { aire: true }); }
 
   // ————— La libreta —————
   libreta(tab = this.tl || 'hist') {

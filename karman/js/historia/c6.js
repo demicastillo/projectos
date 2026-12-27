@@ -3,9 +3,10 @@ import { pared } from './acta.js';
 import { cocina } from './paso.js';
 import { aterrizar } from '../misiones.js';
 import { suelo } from '../mundo/relieve.js';
+export const EST = -25160;
 // Las ondas que deja el viento atrás de cada filo: dónde, qué ancho y cuánto sube o baja
 const ONDAS = [[-37500, 780, 8.5], [-39050, 520, -2.4], [-40500, 640, 8.5], [-42700, 500, -1.6]], aire = (x) => ONDAS.reduce((s, [c, a, f]) => s + f * Math.exp(-(((x - c) / a) ** 2)), 0);
-const HIELO = -45900, EST = -25160, quieta = (x, y, giro = 0) => ({ x, y, theta: giro, phi: Math.PI, z: -9, vx: 0, vy: 0, va: 0, ias: 0, altura: 0, alturaRuedas: 0, enSuelo: true, d: { tipoMotor: 'ninguno', flaps: [0], id: 'tero1' }, mando: { tren: 0, flaps: 0, acelerador: 0 }, roto: {}, dano: {}, rueda: { principal: { ang: 0, c: 0 }, cola: { ang: 0, c: 0 } }, tren: 0, flaps: 0, elevador: .1, aleron: 0, rpm: 0, potencia: 0, kW: 0 });
+const HIELO = -45900, quieta = (x, y, giro = 0) => ({ x, y, theta: giro, phi: Math.PI, z: -9, vx: 0, vy: 0, va: 0, ias: 0, altura: 0, alturaRuedas: 0, enSuelo: true, d: { tipoMotor: 'ninguno', flaps: [0], id: 'tero1' }, mando: { tren: 0, flaps: 0, acelerador: 0 }, roto: {}, dano: {}, rueda: { principal: { ang: 0, c: 0 }, cola: { ang: 0, c: 0 } }, tren: 0, flaps: 0, elevador: .1, aleron: 0, rpm: 0, potencia: 0, kW: 0 });
 // Lo que quedó sobre el hielo, medio tapado
 function restos(E) {
   const y = suelo(HIELO), n = E.sumar('tero1', quieta(HIELO, y + .8, Math.PI + .04)), g = new THREE.Group(), nieve = new THREE.MeshStandardMaterial({ color: 0xe9eff4, roughness: .95 });
@@ -95,9 +96,9 @@ async function senal(H) {
 }
 
 // ————— La cocina —————
-const enCocina = (H, o) => { let C; return enCampo(H, { p: [EST - 1.7, 1501.5, 1.85], m: [EST + .5, 1501.05, -1.1], fov: 52, cerca: .06, hora: o.dia ? 'amanecer' : 'noche', tiempo: 'despejado', viento: 0, avion: 'pa11e', xa: -25000, saltar: 'Saltar', poner(S) { C = S.C = cocina(EST, 1500); S.E.s.add(C); S.E.nave.m.raiz.visible = false; const e = S.persona('elena', EST - 1.05, -1.35, { y: 1500, espaldas: true, ...(o.elena || {}) }); e.material.color.set(0xffe6c8); S.suj = { x: EST, y: 1500, alto: 6 }; return o.poner?.(S, C); }, paso(dt, t, S) { C.userData.anda(t, !o.dia, !o.dia); o.paso?.(dt, t, S); }, sonido(dt, S) { const s = H.k.son; s.quieto(); if (!s.listo) return; s.chorro(0); s.a(s.viento.g.gain, o.dia ? .012 : .045 + .03 * Math.sin(S.t * .6), .4); s.a(s.viento.fl.frequency, 210, .4); if (Math.random() < dt * 1.6) s.rafaga(.03, 'bandpass', 1500 + Math.random() * 1800, 900, .07, 0, 0, 2); }, cerrar(S) { S.E.s.remove(C); C.traverse((q) => { q.geometry?.dispose(); q.material?.map?.dispose?.(); q.material?.dispose?.(); }); o.cerrar?.(S); }, guion: o.guion }); };
-const cara = (S, espaldas) => { const v = S.gente.elena, p = v.position; S.persona('elena', p.x, p.z, { y: p.y, espaldas }).material.color.set(0xffe6c8); S.g.remove(v); v.geometry.dispose(); v.material.map.dispose(); v.material.dispose(); };
-const lugar = (S, x, z) => { const p = S.gente.elena.position; S.va = [p.x, p.z, EST + x, z, 0]; };
+export const enCocina = (H, o) => { let C; return enCampo(H, { p: [EST - 1.7, 1501.5, 1.85], m: [EST + .5, 1501.05, -1.1], fov: 52, cerca: .06, hora: o.dia ? 'amanecer' : 'noche', tiempo: 'despejado', viento: 0, avion: 'pa11e', xa: -25000, saltar: 'Saltar', poner(S) { C = S.C = cocina(EST, 1500); S.E.s.add(C); S.E.nave.m.raiz.visible = false; const e = S.persona('elena', EST - 1.05, -1.35, { y: 1500, espaldas: true, ...(o.elena || {}) }); e.material.color.set(0xffe6c8); S.suj = { x: EST, y: 1500, alto: 6 }; return o.poner?.(S, C); }, paso(dt, t, S) { C.userData.anda(t, !o.dia, !o.dia); o.paso?.(dt, t, S); }, sonido(dt, S) { const s = H.k.son; s.quieto(); if (!s.listo) return; s.chorro(0); s.a(s.viento.g.gain, o.dia ? .012 : .045 + .03 * Math.sin(S.t * .6), .4); s.a(s.viento.fl.frequency, 210, .4); if (Math.random() < dt * 1.6) s.rafaga(.03, 'bandpass', 1500 + Math.random() * 1800, 900, .07, 0, 0, 2); }, cerrar(S) { S.E.s.remove(C); C.traverse((q) => { q.geometry?.dispose(); q.material?.map?.dispose?.(); q.material?.dispose?.(); }); o.cerrar?.(S); }, guion: o.guion }); };
+export const cara = (S, espaldas) => { const v = S.gente.elena, p = v.position; S.persona('elena', p.x, p.z, { y: p.y, espaldas }).material.color.set(0xffe6c8); S.g.remove(v); v.geometry.dispose(); v.material.map.dispose(); v.material.dispose(); };
+export const lugar = (S, x, z) => { const p = S.gente.elena.position; S.va = [p.x, p.z, EST + x, z, 0]; };
 async function cocinaE(H) {
   const k = H.k;
   await H.escena(enCocina(H, {

@@ -155,7 +155,7 @@ export class Aeropuertos {
     g.add(t); this.mangas.push(segs);
   }
   actualizar(t, viento, pos) {
-    { const n = U.uNoche.value, k = n ? 2.2 : 0.16 + U.uNublado.value * .5; this.pueblo.ventanas.color.setRGB(k, k * .92, k * .8); }
+    { const n = U.uNoche.value, k = this.pueblo.oscuro ? .02 : n ? 2.2 : 0.16 + U.uNublado.value * .5; this.pueblo.ventanas.color.setRGB(k, k * .92, k * .8); }
     if (this.charcos) this.charcos.visible = U.uNoche.value > 0;
     const v = Math.abs(viento), caida = 1.35 * Math.exp(-v / 4.5);
     for (const s of this.mangas) { s[0].rotation.y = viento < 0 ? Math.PI : 0; s.forEach((q, i) => { q.rotation.z = -caida / 3.2 * (i < 4 ? 1 : 0.35) + Math.sin(t * (2.2 + v * 0.25) - i * 0.8) * 0.05 * Math.min(1, v / 4); }); }

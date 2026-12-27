@@ -215,3 +215,8 @@ div.torre{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom
 .soga{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
 .anteojo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}#escena .micro{position:absolute;right:calc(26px + env(safe-area-inset-right));bottom:16px;width:118px;height:70px;border-radius:35px;background:var(--rojo);color:var(--crema);font:700 19px/1 Sofia,sans-serif;z-index:3;touch-action:none}#escena .micro:active{background:#e23a22}#escena .micro.no{opacity:.35}
+
+#escena .volver { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); background: none; border: 0; color: var(--crema); font: 20px Letra1, cursive; padding: 12px 26px; opacity: 0; pointer-events: none; transition: opacity 4s; }
+#escena .volver.ve { opacity: .75; pointer-events: auto; }
+.creditos { position: absolute; left: 7%; top: 12%; max-width: 46%; color: var(--crema); opacity: 0; transition: opacity 1.1s; pointer-events: none; text-shadow: 0 1px 10px #0008; }
+.creditos.ve { opacity: 1; } .creditos h2 { font: 46px Plantilla; margin: 0; } .creditos h3 { font: 27px Letra1; margin: 0 0 4px; } .creditos p { font: 17px/1.45 B612; margin: 0; }

@@ -11,7 +11,8 @@ import { C3 } from './historia/c3.js';
 import { C4 } from './historia/c4.js';
 import { C5 } from './historia/c5.js';
 import { C6 } from './historia/c6.js';
-const CAPS = [C0, C1, C2, C3, C4, C5, C6].filter(Boolean), espera = (ms) => new Promise((r) => setTimeout(r, ms));
+import { C7 } from './historia/c7.js';
+const CAPS = [C0, C1, C2, C3, C4, C5, C6, C7].filter(Boolean), espera = (ms) => new Promise((r) => setTimeout(r, ms));
 export const PAJAROS = ['Chimango', 'Benteveo', 'Hornero', 'Carancho', 'Chingolo', 'Calandria', 'Martineta', 'Biguá'];
 
 export class Historia {
