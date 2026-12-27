@@ -33,8 +33,8 @@ export class Viento {
       gx = s * (ruido(xa / L + deriva) + 0.5 * ruido(xa / (L * 0.31) + 91.7));
       gy = s * 0.8 * Math.min(1, hh / 25) * (ruido(xa / (L * 0.8) + 512.3 + deriva) + 0.5 * ruido(xa / (L * 0.23) + 37.1));
     }
-    salida[0] = media + gx;
-    salida[1] = gy;
+    salida[0] = media + gx + (this.golpe ? this.golpe[0] : 0);
+    salida[1] = gy + (this.golpe ? this.golpe[1] : 0);
     return salida;
   }
 }

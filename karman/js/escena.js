@@ -30,7 +30,7 @@ export class Escena {
     const s = this.s = new THREE.Scene(); s.fog = new THREE.Fog(0xffffff, 1, 2);
     this.camara = new Camara(); this.cielo = new Cielo(r, s); this.terreno = new Terreno(s, tex, calidad, r); this.nubes = new Nubes(s, tex.nubes, calidad.nubes); this.aero = new Aeropuertos(s, tex);
     this.part = new Particulas(s, tex.humo, calidad.particulas); this.vida = new Vida(s, this.part); this.lluvia = new Precipitacion(s, calidad.gotas || 1100); this.estelas = [new Estela(s), new Estela(s)];
-    this.pampero = this.nave = new Nave(s, crearP51(tex), tex.humo); this.id = 'p51d'; this.modelo = this.nave.m; this.pint = { uNuevo: { value: new THREE.Color(0xb3200e) }, uViejo: { value: new THREE.Color(0xb3200e) }, uFrente: { value: -9 } }; this.tenir(this.modelo); this.restos = []; this.otros = new Set(); this.cosas = new Cosas(s, this.part, tex);
+    this.pampero = this.nave = new Nave(s, crearP51(tex), tex.humo); this.id = 'p51d'; this.modelo = this.nave.m; this.pint = { uNuevo: { value: new THREE.Color(0xb3200e) }, uViejo: { value: new THREE.Color(0xb3200e) }, uFrente: { value: -9 } }; this.tenir(this.modelo); this.restos = []; this.otros = new Set(); this.extra = new Set(); this.cosas = new Cosas(s, this.part, tex);
     this.escala = 1; this.q1 = new THREE.Quaternion();
   }
   ponerHora(h, t = TIEMPOS.despejado) { ponerPiso(t); this.cielo.ponerHora(h, t); this.terreno.xReflejo = null; }
@@ -70,7 +70,7 @@ export class Escena {
   dibujar(a, dt, viento, t) {
     U.uTiempo.value = t % 4000; U.uSoplo.value = viento; const m = this.modelo, C = this.camara; if (C.c.near === 6) C.tamano(this.w, this.h);
     C.colocar(a, suelo, false, dt); this.cielo.actualizar(C.c.position.y); this.cielo.mezclar(C.c.position.y); const amb = this.cielo.colorAmbiente;
-    const osc = this.cielo.hora.noche || this.cielo.hora === HORAS.ocaso; this.nave.dibujar(a, dt, t, amb, osc); for (const n of this.otros) n.dibujar(n.a, dt, t, amb, osc); this.cosas.actualizar(dt, t, a, C.c, viento);
+    const osc = this.cielo.hora.noche || this.cielo.hora === HORAS.ocaso; this.nave.dibujar(a, dt, t, amb, osc); for (const n of this.otros) n.dibujar(n.a, dt, t, amb, osc); this.cosas.actualizar(dt, t, a, C.c, viento); for (const q of this.extra) q.actualizar(dt, C.c, amb, viento);
     this.cielo.seguir(m.raiz.position, a.altura);
     this.estelasAla(a, dt); this.part.actualizar(dt, C.c, amb, viento, suelo); this.moverRestos(dt); this.lluvia.actualizar(dt, this.cielo.tiempo.cae, C.c, C.d, a.vx, a.vy, viento, amb);
     this.terreno.actualizar(C.c, C.c.position.y); this.terreno.colorAgua(amb); this.terreno.pasto.actualizar(C.c.position.x, a.altura, C.d);
@@ -95,5 +95,5 @@ export class Escena {
     for (const r of this.restos) { if (r.quieto) continue; r.vy -= 9.8 * dt; const p = r.o.position; p.x += r.vx * dt; p.y += r.vy * dt; p.z += r.vz * dt; const w = r.w.length(); if (w > 0.01) { this.q1.setFromAxisAngle(r.w.clone().divideScalar(w), w * dt); r.o.quaternion.premultiply(this.q1); }
       const h = suelo(p.x) + (r.grande ? 0.5 : 0.15); if (p.y < h) { p.y = h; r.vy = Math.abs(r.vy) * 0.28; r.vx *= 0.72; r.vz *= 0.7; r.w.multiplyScalar(0.6); if (Math.hypot(r.vx, r.vy, r.vz) < 0.8) r.quieto = true; } }
   }
-  limpiar() { for (const n of [...this.otros]) this.quitar(n); this.cosas.limpiar(); this.restos.forEach((r) => this.s.remove(r.o)); this.restos = []; this.part.limpiar(); this.estelas.forEach((e) => e.limpiar()); this.modelo.raiz.visible = true; }
+  limpiar() { for (const n of [...this.otros]) this.quitar(n); for (const q of this.extra) q.quitar(); this.extra.clear(); this.cosas.limpiar(); this.restos.forEach((r) => this.s.remove(r.o)); this.restos = []; this.part.limpiar(); this.estelas.forEach((e) => e.limpiar()); this.modelo.raiz.visible = true; }
 }
