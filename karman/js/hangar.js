@@ -122,7 +122,7 @@ export class Hangar {
 
   // ————— Dibujo —————
   entrar(a) { // el avión se muda del campo al hangar
-    const e = this.esc, m = e.modelo; m.actualizar(a, 0.016); m.p.palasGrupo.visible = true; e.oDisco.visible = false; e.matLlama.color.setRGB(0, 0, 0); m.raiz.visible = true; this.lugar.add(m.raiz); m.raiz.position.set(0, a.y - a.e.suelo(a.x), 0); m.raiz.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a.theta); m.p.helice.rotation.x = 0.42; this.adentro = true; this.iluminar();
+    const e = this.esc, m = e.modelo; m.actualizar(a, 0.016);  for (const q of e.nave.discos) { q.o.visible = false; q.h.palas.visible = true; } for (const q of e.nave.llamas) q.o.visible = false; e.nave.matLlama?.color.setRGB(0, 0, 0); m.raiz.visible = true; this.lugar.add(m.raiz); m.raiz.position.set(0, a.y - a.e.suelo(a.x), 0); m.raiz.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a.theta); m.p.helice.rotation.x = 0.42; this.adentro = true; this.iluminar();
   }
   salir() { this.adentro = false; this.esc.s.add(this.esc.modelo.raiz); }
   iluminar() {

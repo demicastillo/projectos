@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import { U, conAire } from './cielo.js';
 import { PISTAS, altura } from './relieve.js';
 import { unir, caja, tubo } from '../modelos/formas.js';
+import { ponerPueblo } from './pueblo.js';
 
 function texturaNumeros() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 512, 256); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 230px "B612", Arial, sans-serif';
   x.fillText('09', 128, 140); x.fillText('27', 384, 140); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
 }
-const pinta = (g, col, em = 0) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), c = new THREE.Color(col); for (let i = 0; i < n; i++) a.set([c.r * (1 + em), c.g * (1 + em), c.b * (1 + em)], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-function unirColor(lista) { const g = unir(lista); const n = g.attributes.position.count, C = new Float32Array(n * 3); let o = 0; for (const l of lista) { C.set(l.attributes.color.array, o * 3); o += l.attributes.position.count; } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g; }
+export const pinta = (g, col, em = 0) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), c = new THREE.Color(col); for (let i = 0; i < n; i++) a.set([c.r * (1 + em), c.g * (1 + em), c.b * (1 + em)], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+export function unirColor(lista) { const g = unir(lista); const n = g.attributes.position.count, C = new Float32Array(n * 3); let o = 0; for (const l of lista) { C.set(l.attributes.color.array, o * 3); o += l.attributes.position.count; } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g; }
 
 function hangar(x, z, ancho, largo, alto) { // galpón abovedado con portón hacia la pista (+z)
   const L = [], n = 16, arco = []; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; arco.push([Math.cos(a) * ancho / 2, 1.8 + Math.sin(a) * (alto - 1.8)]); }
@@ -42,6 +43,7 @@ export class Aeropuertos {
     const matEd = conAire(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.0, side: THREE.DoubleSide }), (s) => { s.vertexShader = 'varying vec3 vNW, vPW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vNW = normal; vPW = position;'); s.fragmentShader = 'varying vec3 vNW, vPW; uniform float uNevado, uMojado; uniform sampler2D tRuido, tGrano;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
  { float cu = .5 + .5 * sin(vPW.x * 14.); vec3 n = texture2D(tRuido, (vPW.xy + vPW.zz * .3) / 11.).rgb, m = texture2D(tRuido, vec2(vPW.x + vPW.z, vPW.y * .12) / 3.1).rgb; diffuseColor.rgb *= .80 + .24 * n.r + .20 * (m.g - .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .10, .055), smoothstep(.62, .80, m.b * .55 + n.g * .45) * .45 * smoothstep(.02, .10, diffuseColor.g)); // chapa con chorreaduras y óxido
  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.76, .81, .88), uNevado * smoothstep(.35, .75, vNW.y + (n.r - .5) * .4)); }`); });
+    this.pueblo = ponerPueblo(this.g, matEd);
     for (const p of PISTAS) {
       const g = new THREE.Group(); g.position.set(p.x0, p.h, 0); p.grupo = g; this.g.add(g); const largo = p.x1 - p.x0;
       const q = new THREE.PlaneGeometry(largo + 120, p.ancho + 8, 60, 2); q.rotateX(-Math.PI / 2); q.translate(largo / 2, 0.03, 0); g.add(this.pista(q, p, largo, num));
@@ -153,6 +155,7 @@ export class Aeropuertos {
     g.add(t); this.mangas.push(segs);
   }
   actualizar(t, viento, pos) {
+    { const n = U.uNoche.value, k = n ? 2.2 : 0.16 + U.uNublado.value * .5; this.pueblo.ventanas.color.setRGB(k, k * .92, k * .8); }
     if (this.charcos) this.charcos.visible = U.uNoche.value > 0;
     const v = Math.abs(viento), caida = 1.35 * Math.exp(-v / 4.5);
     for (const s of this.mangas) { s[0].rotation.y = viento < 0 ? Math.PI : 0; s.forEach((q, i) => { q.rotation.z = -caida / 3.2 * (i < 4 ? 1 : 0.35) + Math.sin(t * (2.2 + v * 0.25) - i * 0.8) * 0.05 * Math.min(1, v / 4); }); }

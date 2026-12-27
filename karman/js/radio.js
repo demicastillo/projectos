@@ -1,28 +1,33 @@
 // Las voces por radio en vuelo y la radio del hangar, que se sintoniza a mano.
-import { FRASES } from './voces-datos.js';
+import { FRASES, AUDIO } from './voces-datos.js';
 import { ESTACIONES } from './papeles.js';
 const lim = (v, a, b) => Math.min(b, Math.max(a, v)), hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
 export class Voces {
   constructor(son) { this.s = son; this.b = {}; this.cola = []; this.dicho = {}; this.t = 0; this.libre = 0; this.alHablar = null; this.activa = null; }
-  async cargar() { const c = this.s.c; if (!c || this._c) return this._c; return this._c = Promise.all(Object.keys(FRASES).map(async (g) => { try { const r = await fetch(`recursos/voces/${g}.mp3`); this.b[g] = await c.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('voz', g, e); } })); }
+  async cargar() { const c = this.s.c; if (!c || this._c) return this._c; return this._c = Promise.all(Object.keys(AUDIO).map(async (g) => { try { const r = await fetch(`recursos/voces/${g}.mp3`); this.b[g] = await c.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('voz', g, e); } })); }
   // Radio de avión: banda angosta, un poco saturada, con soplido y el chasquido del botón
   canal() {
     if (this.en) return this.en; const c = this.s.c, n = (t, f, q) => { const x = c.createBiquadFilter(); x.type = t; x.frequency.value = f; x.Q.value = q; return x; }, e = c.createGain(), w = c.createWaveShaper(), cu = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cu[i] = Math.tanh(x * 1.1) / Math.tanh(1.1); } w.curve = cu;
     const sal = c.createGain(); sal.gain.value = 1.15; e.connect(n('highpass', 300, 0.7)).connect(n('peaking', 1700, 0.9)).connect(w).connect(n('lowpass', 4200, 0.7)).connect(sal).connect(this.s.sal); e.gain.value = 1;
     this.so = c.createBufferSource(); this.so.buffer = this.s.ruidoB; this.so.loop = true; this.gs = c.createGain(); this.gs.gain.value = 0; this.so.connect(this.gs).connect(e); this.so.start(); return this.en = e;
   }
-  sonar(g, id, destino, t = 0) { const f = FRASES[g]?.[id], b = this.b[g]; if (!f || !b) return 0; const s = this.s.c.createBufferSource(); s.buffer = b; s.connect(destino); s.start(this.s.c.currentTime + t, Math.max(0, f[0] - 0.02), f[1] + 0.05); return f[1]; }
-  // Pide una frase. No repite la misma antes de minuto y medio, ni se encima con otra
-  decir(g, id, { vence = 3, otra = 90, urge = false } = {}) { const k = g + id; if (this.t - (this.dicho[k] ?? -1e9) < otra || this.cola.some((q) => q.k === k)) return false; if (urge) this.cola = []; this.cola.push({ g, id, k, hasta: this.t + vence }); return true; }
-  callar() { this.cola = []; try { this.activa?.stop?.(); } catch { /* ya terminó */ } this.libre = this.t; this.alHablar?.(''); this.duck(false); }
+  clip(g, x) { return this.b[g] && AUDIO[g]?.[FRASES[g]?.[x] || x] || null; }
+  sonar(g, x, destino, t = 0) { const f = this.clip(g, x), b = this.b[g]; if (!f) return 0; const s = this.s.c.createBufferSource(); s.buffer = b; s.connect(destino); s.start(this.s.c.currentTime + t, Math.max(0, f[0] - 0.02), f[1] + 0.06); this.activa = s; return f[1]; }
+  dura(g, x) { return this.clip(g, x)?.[1] || Math.max(1.3, 0.5 + x.length * 0.062); }
+  // Pide una frase de las que se repiten. No la dice dos veces antes de minuto y medio, ni se encima con otra
+  decir(g, id, { vence = 3, otra = 90, urge = false } = {}) { const k = g + id, x = FRASES[g]?.[id]; if (!x || this.t - (this.dicho[k] ?? -1e9) < otra || this.cola.some((q) => q.k === k)) return false; if (urge) this.cola = this.cola.filter((q) => q.fijo); this.cola.push({ g, x, k, hasta: this.t + vence }); return true; }
+  // Una línea de la historia: siempre se dice, en orden. aire: sin efecto de radio
+  di(g, x, { vence = 60, aire = false, urge = false, pausa = 0.35, luego } = {}) { if (urge) { this.cola = []; if (this.hablando) this.fin = this.t; } this.cola.push({ g, x, k: g + x, hasta: this.t + vence, fijo: true, aire, pausa, luego }); return true; }
+  get ocupada() { return !!(this.hablando || this.cola.length); }
+  callar() { this.cola = []; try { this.activa?.stop?.(); } catch { /* ya terminó */ } if (this.hablando) { this.hablando = false; if (this.s.listo && this.gs) this.s.a(this.gs.gain, 0, 0.02); } this.libre = this.t; this.alHablar?.(''); this.duck(false); }
   vuelo() { this.dicho = {}; this.cola = []; this.libre = this.t + 0.6; }
   duck(si) { if (this.s.listo) this.s.a(this.s.fx.gain, si ? 0.42 : 1, 0.12); }
   actualizar(dt) {
-    this.t += dt; if (this.hablando && this.t > this.fin) { this.hablando = false; this.alHablar?.(''); this.duck(false); if (this.s.listo) { this.s.a(this.gs.gain, 0, 0.02); this.s.rafaga(0.05, 'bandpass', 1900, 900, 0.16, 0, 0, 1.5); } this.libre = this.t + 2.2; } if (this.hablando || this.t < this.libre) return;
-    this.cola = this.cola.filter((q) => q.hasta > this.t); const q = this.cola.shift(); if (!q) return; const f = FRASES[q.g][q.id]; this.dicho[q.k] = this.t; let d = f[1];
-    if (this.s.listo && this.b[q.g]) { const e = this.canal(); this.s.rafaga(0.05, 'bandpass', 1500, 2300, 0.16, 0, 0, 1.5); this.s.a(this.gs.gain, 0.012, 0.03); this.sonar(q.g, q.id, e, 0.12); d += 0.2; this.duck(true); }
-    this.hablando = true; this.fin = this.t + d + 0.1; this.alHablar?.(f[2], q.g);
+    this.t += dt; if (this.hablando && this.t > this.fin) { const q = this.q; this.hablando = false; this.alHablar?.(''); this.duck(false); if (this.s.listo && !q.aire) { if (this.gs) this.s.a(this.gs.gain, 0, 0.02); this.s.rafaga(0.05, 'bandpass', 1900, 900, 0.10, 0, 0, 1.5); } this.libre = this.t + (q.fijo ? q.pausa : 2.2); q.luego?.(); } if (this.hablando || this.t < this.libre) return;
+    this.cola = this.cola.filter((q) => q.fijo || q.hasta > this.t); const q = this.cola.shift(); if (!q) return; this.dicho[q.k] = this.t; let d = this.dura(q.g, q.x);
+    if (this.s.listo) { if (q.aire) { if (!this.limpia) { this.limpia = this.s.c.createGain(); this.limpia.gain.value = 0.95; this.limpia.connect(this.s.sal); } this.sonar(q.g, q.x, this.limpia, 0.05); d += 0.1; } else { const e = this.canal(); this.s.rafaga(0.05, 'bandpass', 1500, 2300, 0.10, 0, 0, 1.5); this.s.a(this.gs.gain, 0.007, 0.03); this.sonar(q.g, q.x, e, 0.12); d += 0.2; } this.duck(true); }
+    this.hablando = true; this.q = q; this.fin = this.t + d + 0.1; this.alHablar?.(q.x, q.g);
   }
 }
 

@@ -1,7 +1,7 @@
 // Árboles, matas y pastos. Cada especie se arma rama por rama; los de cerca son modelos y los de lejos,
 // una foto que el propio juego les saca al arrancar. Ninguno sale igual a otro: cambia el modelo, el tamaño, la inclinación y el color.
 import * as THREE from 'three';
-import { altura, cercaPista, AGUA, ruido, PISTAS } from './relieve.js';
+import { altura, cercaPista, AGUA, ruido, PISTAS, salarEn } from './relieve.js';
 import { U, conAire } from './cielo.js';
 
 const azar = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -120,9 +120,9 @@ export class Bosque {
   seguir(t, vueltas) {
     const { m, k, ancho, r } = t, A = m.lejos.geometry.attributes, S = A.sitio.array, C = A.tono4.array, tope = this.nFoto * 4; M ??= new THREE.Matrix4();
     for (let q = 0; q < vueltas && t.i < tope && t.n < this.nFoto; q++, t.i++) {
-      const cerca = t.i < tope * 0.16, x = r() * ancho, z = cerca ? -30 - r() * 260 : -290 - Math.pow(r(), 1.25) * 1120, X = k * ancho + x, p = cercaPista(X), a = r(), b = r();
+      const cerca = t.i < tope * 0.16, x = r() * ancho, z = cerca ? -30 - r() * 260 : -290 - Math.pow(r(), 1.25) * 1120, X = k * ancho + x, p = cercaPista(X), a = r(), b = r(); if (salarEn(X, z) > .05 || (X > 2700 && X < 4400 && z > -300) || (X > 15250 && X < 15620 && z > -110)) continue;
       const masa = ruido(X / 420, z / 420) * .62 + ruido(X / 130 + 7, z / 130) * .38; if (masa < (cerca ? .16 : -.02) + a * .26) continue; if (p > .02 && z > -330) continue; if (PISTAS.some((w) => X > w.x0 - 300 && X < w.x1 + 300 && z > -420)) continue;
-      const y = altura(X, z, 6); if (y < AGUA + 3.2) continue; const orilla = y < 14, tipo = ruido(X / 700 + 31, z / 500 + 4);
+      const y = altura(X, z, 6); if (y < AGUA + 3.2 || y > 880 + ruido(X / 300, z / 300) * 160) continue; const orilla = y < 14, tipo = ruido(X / 700 + 31, z / 500 + 4);
       let e = b < .035 ? 4 : orilla ? (b < .5 ? 1 : b < .75 ? 3 : 0) : tipo > .18 ? (b < .8 ? 2 : 0) : masa < .16 ? (b < .72 ? 3 : 0) : b < .72 ? 0 : b < .84 ? 3 : b < .93 ? 2 : 1; const E = ESPECIES[e], jov = r(), h = mez(E.h[0], E.h[1], jov * jov * .5 + jov * .5) * (r() < .16 ? .55 : 1), otono = .10 + .22 * lim(ruido(X / 260 + 3, z / 260) + .2, 0, 1) + lim(y / 900, 0, .3), c = TINTES[e](r, otono);
       let base = 0; for (let j = 0; j < e; j++) base += ESPECIES[j].v; const id = base + (r() * E.v | 0), mod = m.cerca[id];
       if (cerca && mod.count < this.max3) { Q ??= new THREE.Quaternion(); EU ??= new THREE.Euler(); V1 ??= new THREE.Vector3(); V2 ??= new THREE.Vector3(); EU.set((r() - .5) * .09, r() * 6.28, (r() - .5) * .09 - .02); const w = h * (.86 + r() * .3); mod.setMatrixAt(mod.count, M.compose(V1.set(x, y - .15, z), Q.setFromEuler(EU), V2.set(w, h, w))); mod.geometry.attributes.tono.setXYZ(mod.count, ...c); mod.count++;
@@ -156,7 +156,7 @@ export class Pastizal {
     for (let j = 0; j < this.por; j++, o += 4) {
       const X = (k + r()) * PARC, pista = PISTAS.find((p) => X > p.x0 - 120 && X < p.x1 + 120), cerca = cercaPista(X); let z = pista ? -(pista.ancho / 2 + 2.5) - Math.pow(r(), 1.4) * 95 : 14 - Math.pow(r(), 1.25) * 110; const a = r(), b = r(), c = r(); let esc = 0, y = 0, cel = 0, t = [1, 1, 1];
       const mancha = ruido(X / 23, z / 23) + ruido(X / 7 + 9, z / 7) * .5; if (pista?.base && z < -56 && X > 400 && X < 1200) z = -9999;
-      if (z > -900 && mancha > (cerca > .6 ? .05 : -.45) * (1 + a)) { y = altura(X, z, 6); if (y > AGUA + 1.4) { if (cerca > .6) { cel = 3; esc = .22 + b * .34; t = [1.0 + c * .4, 1 + c * .2, .8]; if (a > .93) { cel = 0; esc = .5 + b * .3; } } else { cel = a < .70 ? 0 : a < .82 ? 3 : a < .92 ? 1 : 2; esc = cel === 0 ? .45 + b * .55 : cel === 3 ? .3 + b * .4 : .6 + b * 1.1; const v = .75 + c * .55; t = [v, v * (.92 + b * .12), v * .9]; } } }
+      if (z > -900 && salarEn(X, z) < .05 && !(X > 2850 && X < 4250 && z < -30) && mancha > (cerca > .6 ? .05 : -.45) * (1 + a)) { y = altura(X, z, 6); if (y > AGUA + 1.4 && y < 1350) { if (cerca > .6) { cel = 3; esc = .22 + b * .34; t = [1.0 + c * .4, 1 + c * .2, .8]; if (a > .93) { cel = 0; esc = .5 + b * .3; } } else { cel = a < .70 ? 0 : a < .82 ? 3 : a < .92 ? 1 : 2; esc = cel === 0 ? .45 + b * .55 : cel === 3 ? .3 + b * .4 : .6 + b * 1.1; const v = .75 + c * .55; t = [v, v * (.92 + b * .12), v * .9]; } } }
       A[o] = X; A[o + 1] = y - .04; A[o + 2] = z; A[o + 3] = esc; B[o] = t[0]; B[o + 1] = t[1]; B[o + 2] = t[2]; B[o + 3] = cel + .1;
     }
   }

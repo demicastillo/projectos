@@ -26,16 +26,19 @@
       <button id="b-camara" aria-label="Cambiar cámara"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-2.5h6L17 7h4v12H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
       <button id="b-pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
     </div>
-    <div id="gases" aria-hidden="true"><i class="extra"></i><i class="lleno"></i><b id="n-gases">0</b><span>Motor</span></div>
+    <div id="gases" aria-hidden="true"><div class="riel"><i class="extra"></i><i class="lleno"></i></div><div class="perilla"><b id="n-gases">0</b></div><span>Motor</span></div>
+    <div id="palanca" aria-hidden="true"><span class="alta"></span><div class="riel"></div><div class="perilla"></div><span class="baja"></span></div>
+    <div id="acciones" class="botones"></div>
     <div id="izq" class="botones">
-      <button id="b-tren" aria-label="Tren de aterrizaje" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="15.5" r="5.2"/><circle cx="12" cy="15.5" r="1.6"/><path d="M12 10.3V3M8 3h8"/></svg><span>Tren</span><i class="luz"></i></button>
-      <div id="b-flaps" role="group" aria-label="Flaps" hidden><button data-f="0" aria-label="Flaps arriba">0</button><button data-f="1" aria-label="Flaps 20 grados">20</button><button data-f="2" aria-label="Flaps 50 grados">50</button><span>Flaps</span></div>
-      <button id="b-freno" aria-label="Freno, mantener apretado" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5v6M12 16.2v.3"/></svg><span>Freno</span></button>
+      <button id="b-tren" aria-label="Tren de aterrizaje"><svg viewBox="0 0 24 24"><circle cx="12" cy="15.5" r="5.2"/><circle cx="12" cy="15.5" r="1.6"/><path d="M12 10.3V3M8 3h8"/></svg><span>Tren</span><i class="luz"></i></button>
+      <div id="b-flaps" role="group" aria-label="Flaps"><button data-f="0" aria-label="Flaps arriba">0</button><button data-f="1" aria-label="Flaps, primer punto">20</button><button data-f="2" aria-label="Flaps, todo">50</button><span>Flaps</span></div>
+      <button id="b-freno" aria-label="Freno, mantener apretado"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5v6M12 16.2v.3"/></svg><span>Freno</span></button>
     </div>
     <div id="der" class="botones">
-      <button id="b-tonel" aria-label="Medio tonel: girar panza arriba" hidden><svg viewBox="0 0 24 24"><path d="M3 9h18M3 15h18"/><path d="M18 5.5a8 8 0 0 0-12 0M6 5.5V2.6M6 5.5h3"/></svg><span>Medio tonel</span></button>
-      <button id="b-vuelta" aria-label="Media vuelta automática" hidden><svg viewBox="0 0 24 24"><path d="M4 19h10a5.5 5.5 0 0 0 0-11H6M9.5 4.5 6 8l3.5 3.5"/></svg><span>Media vuelta</span></button>
+      <button id="b-tonel" aria-label="Medio tonel: girar panza arriba"><svg viewBox="0 0 24 24"><path d="M3 9h18M3 15h18"/><path d="M18 5.5a8 8 0 0 0-12 0M6 5.5V2.6M6 5.5h3"/></svg><span>Medio tonel</span></button>
+      <button id="b-vuelta" aria-label="Media vuelta"><svg viewBox="0 0 24 24"><path d="M4 19h10a5.5 5.5 0 0 0 0-11H6M9.5 4.5 6 8l3.5 3.5"/></svg><span>Media vuelta</span></button>
     </div>
+    <div id="flechas" aria-hidden="true"></div><i id="mira" aria-hidden="true" hidden></i><i id="adelanto" aria-hidden="true" hidden></i>
     <div id="centro">
       <p id="voz" aria-live="polite" hidden></p>
       <div id="extras"><b id="x-sube" hidden></b><b id="x-nafta" hidden></b><b id="x-g" hidden></b></div>
@@ -50,11 +53,18 @@
     <div id="toques"></div>
     <button id="b-volver" hidden><svg viewBox="0 0 24 24"><path d="M10 5 3.5 11.5 10 18M4 11.5h16"/></svg>Volver</button>
     <p id="rotulo" role="status" aria-live="polite"></p>
+    <button id="b-opciones">Opciones</button>
   </section>
+
+  <button id="b-cine" hidden>Salir de la repetición</button>
+  <section id="foto" aria-label="Modo foto" hidden><p>Arrastrá para girar, dos dedos para acercar</p><button id="f-saca">Sacar la foto</button><button id="f-sale">Volver</button></section>
+  <section id="escena" aria-label="Escena" hidden></section>
+  <section id="dialogo" aria-live="polite" hidden><p class="quien"></p><p class="dice"></p><div class="respuestas"></div></section>
+  <section id="hoja" role="dialog" aria-modal="true" hidden><div class="tapa"><header><h2></h2><p></p><button class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><nav></nav><div class="cuerpo"></div><footer></footer></div></section>
 
   <section id="cartel" aria-label="Resultado" hidden>
     <div id="hojas"></div>
-    <div class="papel"><h2 id="c-titulo"></h2><p id="c-texto"></p><div class="acciones" id="c-botones"></div></div>
+    <div class="papel"><h2 id="c-titulo"></h2><p id="c-texto"></p><dl id="c-datos"></dl><div class="acciones" id="c-botones"></div></div>
   </section>
 
   <div id="telon" aria-hidden="true"></div>

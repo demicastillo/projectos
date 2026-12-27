@@ -77,6 +77,13 @@ export class Sonido {
       t += 0.31 + (k === 2 || k === 5 ? 0.02 : 0); i++; } setTimeout(sig, 180); }; sig();
   }
   silenciar(si) { this.callado = si; if (this.listo) this.a(this.sal.gain, si || this.apagado ? 0 : 0.8, 0.03); }
+  canon(k, dist) { const d = dist / 340 * (dist > 60 ? 1 : 0); this.rafaga(0.07, 'lowpass', 2100, 380, 0.34 * k, d, 0.12); this.golpe(0.30 * k, 105, d); }
+  impacto() { this.rafaga(0.09, 'bandpass', 2300, 700, 0.42, 0, 0.1, 2.5); this.golpe(0.5, 130); }
+  cohetazo(k) { this.rafaga(1.3, 'bandpass', 1700, 420, 0.5 * k, 0, 0.3, 0.7); this.rafaga(0.2, 'highpass', 2200, 900, 0.25 * k); }
+  llave() { for (let i = 0; i < 4; i++) this.rafaga(0.035, 'bandpass', 3400 + i * 200, 2400, 0.16, i * 0.075, 0.15, 6); this.golpe(0.22, 180, 0.32); }
+  obturador() { this.rafaga(0.03, 'highpass', 3000, 2200, 0.2); this.rafaga(0.05, 'bandpass', 1800, 1200, 0.2, 0.07); }
+  campanita() { if (!this.listo) return; const c = this.c, t = c.currentTime; for (const [f, v] of [[1318, 0.12], [1976, 0.07]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0006, t + 0.7); o.connect(g).connect(this.fx); o.start(t); o.stop(t + 0.72); } }
+  aplauso() { for (let i = 0; i < 26; i++) this.rafaga(0.025, 'bandpass', 1100 + Math.random() * 1300, 900, 0.05, Math.random() * 1.7, 0.4, 1.2); }
   hoja() { this.rafaga(0.22, 'bandpass', 1400, 4200, 0.10, 0, 0.1, 0.9); }
   tiza() { for (let i = 0; i < 3; i++) this.rafaga(0.06, 'bandpass', 3200 + Math.random() * 900, 2600, 0.07, i * 0.07, 0.1, 3); }
   sello() { this.golpe(0.5, 95); this.rafaga(0.08, 'lowpass', 1800, 500, 0.3); }
