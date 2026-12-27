@@ -187,7 +187,7 @@ function detenido() {
 function ganar(x = {}) {
   if (pantalla !== 'vuelo') return; finT = 1e9; pantalla = 'fin'; ctl.activo = false; pintarFlechas([]); const f = mis.fin ? mis.fin(J) : {}, r = { ...f, ...x }; if (!r.sigueRadio) voces.callar();
   const mudo = mis.sinLibreta, v = mudo ? (bit.v = null) : bit.cerrar(a, ap || J.ultimo || null, J.r.nota?.n ?? null), pre = mudo ? { datos: [] } : bit.premiar(mis, r, J); if (pre.sello || v?.s?.length) setTimeout(() => son.sello(), 350); else if (!mudo) son.hoja(); if (mis.alGanar?.(J, r, v)) return;
-  cartel(r.titulo || 'Cumplido', r.texto || '', [...(r.datos || []), ...pre.datos], [...(r.botones || []), ...(rep.hay ? [['Ver repetición', verRepeticion]] : []), [r.otra || 'Otra vez', repetir], [mis.alSalir ? 'Seguir' : 'Al hangar', salirAlHangar]]);
+  cartel(r.titulo || 'Cumplido', r.texto || '', [...(r.datos || []), ...pre.datos], (() => { const o = [...(r.botones || []), ...(rep.hay ? [['Ver repetición', verRepeticion]] : []), [r.otra || 'Otra vez', repetir]], s = [mis.alSalir ? 'Seguir' : 'Al hangar', salirAlHangar]; return mis.alSalir ? [s, ...o] : [...o, s]; })());
 }
 // Volver a empezar la misión entera, cuando lo perdido no se puede deshacer
 async function reintento(x) { if (finT !== null || ocupado || pantalla !== 'vuelo') return; finT = 1e9; ocupado = true; ctl.activo = false; const o = $('#atras'); o.firstElementChild.textContent = 'No. Así no.'; o.classList.add('puesto'); son.silenciar(true); await espera(med.manual ? 20 : 1700); o.classList.remove('puesto'); son.silenciar(false); ocupado = false; bit.caidas(); await volar(ultima); decir(x, 5); }

@@ -67,6 +67,8 @@ export function instalarAire() {
   C.fog_fragment = '';
 }
 // Engancha los datos del aire a un material y permite tocar su código.
+// Cualquier material común que se ponga en el mundo también respira este aire
+THREE.Material.prototype.onBeforeCompile = function (s) { if (!this.isShaderMaterial && s.uniforms.fogColor) Object.assign(s.uniforms, U); };
 export function conAire(mat, cambio) {
   mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); if (cambio) cambio(s); }; mat.customProgramCacheKey = () => `aire${cambio || ''}${mat.clave || ''}`; // sin esto, dos materiales parecidos comparten dibujo
   return mat;

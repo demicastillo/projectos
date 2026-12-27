@@ -71,18 +71,18 @@ export class Aeropuertos {
       // Alambrado, balizas y conos
       if (!p.sola) for (let x = -200; x < largo + 200; x += 9) { cosas.push(pinta(caja(x, 0.65, -205, 0.14, 1.3, 0.14), 0x6a5a45)); } if (!p.sola) for (const y of [0.5, 0.85, 1.2]) cosas.push(pinta(caja(largo / 2, y, -205, largo + 400, 0.02, 0.02), 0x8a8a84));
       for (let x = 0; x <= largo; x += 60) for (const s of [-1, 1]) { cosas.push(pinta(caja(x, 0.17, s * (p.ancho / 2 + 1.6), 0.22, 0.34, 0.22), p.tipo === 'asfalto' ? 0xf4e7b0 : p.tipo === 'nieve' ? 0x17171a : p.tipo === 'sal' ? 0xd2410f : 0xffffff, 0.6)); }
-      const ed = new THREE.Mesh(unirColor(cosas), matEd); ed.receiveShadow = true; g.add(ed);
+      const ed = new THREE.Mesh(unirColor(cosas), matEd); ed.receiveShadow = true; g.add(ed); if (p.id === 'glaciar') g.add(this.campamento = new THREE.Mesh(unirColor(this.campo), matEd)); // no está siempre
       if (!p.sola) this.sombras(g, p);
       if (p.base) this.papi(g, p, largo); this.manga(g, p.base ? 396 : 140, p.base ? -34 : -58); this.luces(g, p, largo);
     }
   }
+  // La casa del paso y sus aparatos
   // Campos solitarios: el puesto de altura, el campamento del glaciar y el polígono del salar
   puesto(p, largo, L) {
     const casa = (x, z, w, h, d, pared, techo) => { L.push(pinta(caja(x, h / 2, z, w, h, d), pared)); const t = new THREE.CylinderGeometry(d * 0.62, d * 0.62, w + 0.8, 3, 1); t.rotateX(Math.PI / 2); t.rotateY(Math.PI / 2); t.scale(1, 0.62, 1); t.translate(x, h + d * 0.19, z); L.push(pinta(t, techo), pinta(caja(x - w * 0.22, h * 0.52, z + d / 2 + 0.03, 1.1, 1, 0.06), 0x24343a), pinta(caja(x + w * 0.2, h * 0.38, z + d / 2 + 0.03, 1, h * 0.72, 0.06), 0x54331f)); };
     const mastil = (x, z, h) => { for (const [a, b] of [[-1, -1], [1, -1], [0, 1.2]]) L.push(pinta(tubo([x + a, 0, z + b], [x + a * 0.15, h, z + b * 0.15], 0.07, 0.04, 5), 0xa8aaa6)); for (let y = 2; y < h; y += 2) { const k = 1 - y / h * 0.85; L.push(pinta(caja(x, y, z, 2 * k, 0.05, 0.05), 0xa8aaa6)); } };
     const x = largo * 0.45;
-    if (p.id === 'paso') { casa(x, -34, 9, 2.9, 5.5, 0x8a8378, 0x6a2718); casa(x + 11, -36, 4, 2.4, 3.6, 0x7a7368, 0x3d4542); mastil(x + 20, -34, 17); L.push(pinta(tubo([x + 7, 0, -31], [x + 7, 1.2, -31], .06, .06, 5), 0xeeeae0), pinta(caja(x + 7, 1.7, -31, 1.1, 1, .9), 0xeeeae0)); for (let i = 0; i < 40; i++) L.push(pinta(caja(x - 18 + i * 1.05, .45, -27.5, 1.1, .9 - (i * 7 % 5) * .06, .7), i % 3 ? 0x7d766b : 0x6a635a)); }
-    if (p.id === 'glaciar') { for (let i = 0; i < 3; i++) { const t = new THREE.CylinderGeometry(1.9, 1.9, 5, 14, 1, false, 0, Math.PI); t.rotateX(-Math.PI / 2); t.rotateY(Math.PI / 2); t.translate(x + i * 8, 0, -32); L.push(pinta(t, i === 1 ? 0xc05a18 : 0x9a3520)); } mastil(x + 26, -34, 9); for (let i = 0; i < 12; i++) L.push(pinta(caja(x - 7 + (i % 4) * .8, .35 + ((i / 4) | 0) * .6, -30, .7, .55, .6), 0x6a5236)); }
+    if (p.id === 'glaciar') { const L = this.campo = []; for (let i = 0; i < 3; i++) { const t = new THREE.CylinderGeometry(1.9, 1.9, 5, 14, 1, false, 0, Math.PI); t.rotateX(-Math.PI / 2); t.rotateY(Math.PI / 2); t.translate(x + i * 8, 0, -32); L.push(pinta(t, i === 1 ? 0xc05a18 : 0x9a3520)); } for (let i = 0; i < 12; i++) L.push(pinta(caja(x - 7 + (i % 4) * .8, .35 + ((i / 4) | 0) * .6, -30, .7, .55, .6), 0x6a5236)); }
     if (p.id === 'salar') { L.push(...hangar(x, -110, 44, 36, 14)); casa(x + 44, -104, 14, 3, 6, 0xd9d2c0, 0x5c665e); mastil(x + 62, -106, 24); const c = new THREE.CylinderGeometry(3, 3, 3.4, 18); c.translate(x - 38, 8, -112); L.push(pinta(c, 0xcfc9b8)); for (const s of [-2, 2]) L.push(pinta(tubo([x - 38 + s, 0, -112], [x - 38 + s, 7, -112], .16, .16, 5), 0x6b6a64)); L.push(...camion(x + 20, -84)); }
   }
   pista(geo, p, largo, num) {

@@ -1,5 +1,6 @@
 // Junta todo lo que se ve. No sabe nada de botones ni de reglas del juego.
 import * as THREE from 'three';
+import { estacion } from './historia/paso.js';
 import { Cielo, U, HORAS, TIEMPOS, instalarAire } from './mundo/cielo.js';
 import { Terreno } from './mundo/terreno.js';
 import { Nubes } from './mundo/nubes.js';
@@ -28,7 +29,7 @@ export class Escena {
     r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = calidad.sombras; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
     U.tRuido.value = tex.ruido; U.tGrano.value = tex.grano;
     const s = this.s = new THREE.Scene(); s.fog = new THREE.Fog(0xffffff, 1, 2);
-    this.camara = new Camara(); this.cielo = new Cielo(r, s); this.terreno = new Terreno(s, tex, calidad, r); this.nubes = new Nubes(s, tex.nubes, calidad.nubes); this.aero = new Aeropuertos(s, tex);
+    this.camara = new Camara(); this.cielo = new Cielo(r, s); this.terreno = new Terreno(s, tex, calidad, r); this.nubes = new Nubes(s, tex.nubes, calidad.nubes); this.estacion = estacion(); s.add(this.estacion); this.aero = new Aeropuertos(s, tex);
     this.part = new Particulas(s, tex.humo, calidad.particulas); this.vida = new Vida(s, this.part); this.lluvia = new Precipitacion(s, calidad.gotas || 1100); this.estelas = [new Estela(s), new Estela(s)];
     this.pampero = this.nave = new Nave(s, crearP51(tex), tex.humo); this.id = 'p51d'; this.modelo = this.nave.m; this.pint = { uNuevo: { value: new THREE.Color(0xb3200e) }, uViejo: { value: new THREE.Color(0xb3200e) }, uFrente: { value: -9 } }; this.tenir(this.modelo); this.restos = []; this.otros = new Set(); this.extra = new Set(); this.cosas = new Cosas(s, this.part, tex);
     this.escala = 1; this.q1 = new THREE.Quaternion();
@@ -74,7 +75,7 @@ export class Escena {
     this.cielo.seguir(m.raiz.position, a.altura);
     this.estelasAla(a, dt); this.part.actualizar(dt, C.c, amb, viento, suelo); this.moverRestos(dt); this.lluvia.actualizar(dt, this.cielo.tiempo.cae, C.c, C.d, a.vx, a.vy, viento, amb);
     this.terreno.actualizar(C.c, C.c.position.y); this.terreno.colorAgua(amb); this.terreno.pasto.actualizar(C.c.position.x, a.altura, C.d);
-    this.nubes.actualizar(C.c, dt, amb, viento * 1.4); this.aero.actualizar(t, viento, a); this.vida.actualizar(dt, t, a, viento, amb);
+    { const E = this.estacion; E.visible = Math.abs(C.c.position.x - E.position.x) < 4000; if (E.visible) { E.userData.copas.rotation.y += dt * (1 + Math.abs(viento)); if (Math.random() < dt * 7) this.part.echar('vapor', ...E.userData.chimenea, viento * .3, 1.4, 0, .7); } } this.nubes.actualizar(C.c, dt, amb, viento * 1.4); this.aero.actualizar(t, viento, a); this.vida.actualizar(dt, t, a, viento, amb);
     this.terreno.reflejar(this.r, this.s, C.c.position.x, [this.nubes.malla, this.part.o, this.lluvia.o, m.raiz, this.aero.g, this.vida.e, this.estelas[0].o, this.estelas[1].o]);
     this.r.info.reset(); this.r.render(this.s, C.c);
   }
@@ -85,7 +86,7 @@ export class Escena {
     const bajo = c.position.y < 32000; this.terreno.lago.visible = bajo; this.nubes.malla.visible = c.position.y < 26000; this.part.actualizar(dt, c, amb, viento, suelo); this.cosas.actualizar(dt, t, a, c, viento); if (bajo) { this.lluvia.actualizar(dt, this.cielo.tiempo.cae, c, 26, 0, 0, viento, amb); this.terreno.actualizar(c, c.position.y); this.terreno.colorAgua(amb); this.terreno.pasto.actualizar(c.position.x, Math.max(0, c.position.y - suelo(c.position.x)), 40); this.nubes.actualizar(c, dt, amb, viento * 1.4); this.aero.actualizar(t, viento, a); this.vida.actualizar(dt, t, a, viento, amb); } for (const q of this.extra) q.actualizar(dt, c, amb, viento);
     this.r.info.reset(); this.r.render(this.s, c);
   }
-  finLibre() { if (this.sombraK) { this.sombraK = 0; const L = this.cielo.luz.shadow.camera; Object.assign(L, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5 }); L.updateProjectionMatrix(); } this.modelo.raiz.visible = true; U.uGiro.value = 0; this.nubes.malla.visible = true; this.terreno.lago.visible = true; this.estelas.forEach((e) => { e.o.visible = true; }); this.camara.tamano(this.w, this.h); }
+  finLibre() { if (this.sombraK) { this.sombraK = 0; const L = this.cielo.luz.shadow.camera; Object.assign(L, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5 }); L.updateProjectionMatrix(); } this.terreno.foco = null; this.modelo.raiz.visible = true; U.uGiro.value = 0; this.nubes.malla.visible = true; this.terreno.lago.visible = true; this.estelas.forEach((e) => { e.o.visible = true; }); this.camara.tamano(this.w, this.h); }
   estelasAla(a, dt) {
     const alto = Math.max(0, Math.min(1, (a.y - 8200) / 700)) * (a.y < 15000 && a.d.tipoMotor !== 'ninguno' && a.d.tipoMotor !== 'cohete' ? 1 : 0), g = Math.max(0, Math.min(1, (Math.abs(a.nzAero || 0) - 3.6) / 2.5)) * (a.y < 5000 ? 1 : 0.2) * (this.modelo.p.cohete ? 0 : 1), v = new THREE.Vector3();
     this.estelas.forEach((e, i) => { const l = i ? -1 : 1; if (alto > 0) v.set(-2.5, 0.2, l * 0.5); else { const w = this.modelo.p.punta || [-0.4, 0.05, 5.6]; v.set(w[0], w[1], l * w[2]); } v.applyQuaternion(this.modelo.raiz.quaternion); e.actualizar(dt, a.x + v.x, a.y + v.y, v.z, a.estrellado ? 0 : Math.max(alto * 0.75, g * 0.55), alto > 0 ? 0.55 : 0.05, alto > 0 ? 9 : 0.9); });

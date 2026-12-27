@@ -25,7 +25,7 @@ export class Instrumentos {
     s = fondo; for (const v of [-20, -10, -5, 0, 5, 10, 20]) s += raya(this.eS(v) - 90, 36, 45, CREMA, 2.4); s += num(-90, 26, '0', 16); this.sub = this.reloj('Cuánto sube o baja', s, 'm/s', par);
     s = fondo + arco(this.eG(datos.gLimite), this.eG(datos.gUltimo), 43, '#cf2e1b', 5) + arco(this.eG(-3), this.eG(-1.5), 43, '#cf2e1b', 5); for (const v of [-3, 1, 3, 5, 7]) s += raya(this.eG(v), 36, 45, CREMA, 2.4); this.ge = this.reloj('Fuerza G', s, 'G', par);
     s = fondo + arco(-120, -96, 43, '#cf2e1b', 5); for (const v of [0, .25, .5, .75, 1]) s += raya(this.eN(v), 35, 45, CREMA, 2.4); this.naf = this.reloj('Combustible', s, 'nafta', par);
-    s = fondo + arco(this.eT(75), this.eT(112), 43, '#7cb350', 5) + arco(this.eT(114), this.eT(130), 43, '#cf2e1b', 5); for (const v of [60, 80, 100, 120]) s += raya(this.eT(v), 35, 45, CREMA, 2.4); this.tem = this.reloj('Temperatura del motor', s, '°C', par);
+    s = fondo + arco(this.eT(75), this.eT(112), 43, '#7cb350', 5) + arco(this.eT(114), this.eT(130), 43, '#cf2e1b', 5); for (const v of [60, 80, 100, 120]) s += raya(this.eT(v), 35, 45, CREMA, 2.4); this.tem = this.reloj('Temperatura del motor', s, '°C', par); if (datos.tipoMotor === 'ninguno') this.naf.o.hidden = this.tem.o.hidden = true;
   }
   medir() { const l = this.lienzo, e = Math.min(3, devicePixelRatio || 1), w = l.offsetWidth || 300, h = l.offsetHeight || 40; this.pw = w; this.ph = h; l.width = Math.round(w * e); l.height = Math.round(h * e); this.pe = e; }
   reloj(nombre, svg, unidad, donde) { const chico = !!donde;
@@ -43,7 +43,7 @@ export class Instrumentos {
     this.giro(this.sub.a, this.eS(this.vs) - 90); this.texto(this.sub.t, (this.vs > 0.05 ? '+' : this.vs < -0.05 ? '−' : '') + Math.abs(this.vs).toFixed(Math.abs(this.vs) < 9.95 ? 1 : 0).replace('.', ',')); this.giro(this.ge.a, this.eG(this.gs)); this.texto(this.ge.t, this.gs.toFixed(1).replace('-', '−').replace('.', ',')); { const n = this.d.capacidadCombustible ? a.combustible / this.d.capacidadCombustible : 0; this.giro(this.naf.a, this.eN(n)); this.texto(this.naf.t, this.d.capacidadCombustible ? Math.round(n * 100) + '%' : '—'); } this.giro(this.tem.a, this.eT(a.temperatura)); this.texto(this.tem.t, String(Math.round(a.temperatura)));
     // Lo demás aparece solo cuando importa: cuánto bajás cerca del piso, la nafta que falta, las G que aprietan
     const cerca = !a.enSuelo && this.vs < -0.4 && (h < 260 && a.mando.tren || h < -this.vs * 14); this.extra('sube', cerca ? `Bajás ${Math.abs(this.vs).toFixed(1).replace('.', ',')} m/s` : ''); this.x.sube.classList.toggle('grave', this.vs < -3.2 && h < 25);
-    const n = this.d.capacidadCombustible ? a.combustible / this.d.capacidadCombustible : 1; this.extra('nafta', n < 0.12 ? `Nafta ${Math.round(n * 100)} %` : ''); this.x.nafta.classList.toggle('grave', n < 0.08); this.extra('g', Math.abs(this.gs - 1) > 4.2 ? `${this.gs.toFixed(1).replace('-', '−').replace('.', ',')} G` : ''); this.x.g.classList.toggle('grave', Math.abs(this.gs) > 6);
+    const n = this.d.capacidadCombustible && this.d.tipoMotor !== 'ninguno' ? a.combustible / this.d.capacidadCombustible : 1; this.extra('nafta', n < 0.12 ? `Nafta ${Math.round(n * 100)} %` : ''); this.x.nafta.classList.toggle('grave', n < 0.08); this.extra('g', Math.abs(this.gs - 1) > 4.2 ? `${this.gs.toFixed(1).replace('-', '−').replace('.', ',')} G` : ''); this.x.g.classList.toggle('grave', Math.abs(this.gs) > 6);
     this.dibujarPerfil(a, objetivo);
   }
   // Mapa de costado: el terreno, las pistas, la senda de 3° y vos

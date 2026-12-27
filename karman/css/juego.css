@@ -213,3 +213,5 @@ div.torre{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom
 @keyframes revela{0%{opacity:0;filter:brightness(2.4)}12%{opacity:1}45%{filter:none}85%{opacity:1}100%{opacity:0}}
 .retrato #mundo{filter:grayscale(1) contrast(1.18) brightness(.95)}.retrato #escena::before{content:'';position:absolute;inset:0;border:20px solid #ece5d3;box-shadow:inset 0 0 70px #0007;pointer-events:none}
 .soga{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+.anteojo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}#escena .micro{position:absolute;right:calc(26px + env(safe-area-inset-right));bottom:16px;width:118px;height:70px;border-radius:35px;background:var(--rojo);color:var(--crema);font:700 19px/1 Sofia,sans-serif;z-index:3;touch-action:none}#escena .micro:active{background:#e23a22}#escena .micro.no{opacity:.35}

@@ -1,6 +1,6 @@
 // Terreno por bandas de distancia. Cada banda tiene baldosas que se reciclan a medida que avanzás.
 import * as THREE from 'three';
-import { altura, cercaPista, pintaSuelo, PISTAS, AGUA, ruido } from './relieve.js';
+import { altura, suelo, cercaPista, pintaSuelo, PISTAS, AGUA, ruido } from './relieve.js';
 import { U, GLSL_AIRE, conAire } from './cielo.js';
 import { Bosque, Pastizal } from './arboles.js';
 
@@ -8,6 +8,7 @@ const paso = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))
 // [ancho, segmentos x, filas de z, detalle de ruido, altura máxima de vuelo a la que se ve]
 const BANDAS = [
   { ancho: 1024, nx: 48, z0: 420, z1: -1460, filas: 44, exp: 1.0, det: 7, tope: 1500, sombra: true, arboles: true },
+  { ancho: 6144, nx: 80, z0: 900, z1: -1460, filas: 26, exp: 1, det: 7, tope: 1e9, desde: 1400 }, // de alto, sobre la montaña: lo que queda debajo del avión
   { ancho: 6144, nx: 64, z0: -1400, z1: -9200, filas: 46, exp: 1.25, det: 7, tope: 9000 },
   { ancho: 12288, nx: 112, z0: -9000, z1: -20500, filas: 74, exp: 1.0, det: 8, tope: 40000 },
   { ancho: 36864, nx: 128, z0: -20000, z1: -47000, filas: 54, exp: 1.1, det: 7, tope: 1e9 },
@@ -169,14 +170,15 @@ export class Terreno {
   }
   actualizar(cam, y, ms = 2.2) {
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect;
+    const cx = this.foco ?? cam.position.x, alt = y - Math.max(0, suelo(cx)); // cuánto falta hasta el piso, no hasta el mar
     for (const b of this.bandas) {
-      const ver = y < b.tope, lejos = Math.max(300, Math.min(-b.z1, Math.max(-b.z0 + (b.z0 - b.z1) * 0.5, y * 4)) + 300);
-      const r = (tan + 0.42) * lejos + 200, a = Math.floor((cam.position.x - r) / b.ancho), z = Math.floor((cam.position.x + r) / b.ancho);
+      const ver = b.desde ? alt > b.desde && y < 30000 : b.arboles ? alt < b.tope : y < b.tope, lejos = Math.max(300, Math.min(-b.z1, Math.max(-b.z0 + (b.z0 - b.z1) * 0.5, y * 4)) + 300);
+      const r = (tan + 0.42) * lejos + 200, a = Math.floor((cx - r) / b.ancho), z = Math.floor((cx + r) / b.ancho);
       for (const [k, m] of b.baldosas) if (!ver || k < a - 1 || k > z + 1) { this.cola = this.cola.filter((t) => t.m !== m); m.visible = false; m.userData.lista = false; b.baldosas.delete(k); b.libres.push(m); if (b.arboles) this.arboles.quitar(k); }
       if (ver) for (let k = a; k <= z; k++) if (!b.baldosas.has(k)) this.cola.push(this.crear(b, k));
     }
-    if (this.cola.length > 1) { const cx = cam.position.x; this.cola.sort((p, q) => (q.fila > 0) - (p.fila > 0) || p.banda.ancho - q.banda.ancho || Math.abs((p.k + .5) * p.banda.ancho - cx) - Math.abs((q.k + .5) * q.banda.ancho - cx)); }
-    this.trabajar(ms); this.lago.position.x = Math.round(cam.position.x / 500) * 500; this.lago.visible = true;
+    if (this.cola.length > 1) { this.cola.sort((p, q) => (q.fila > 0) - (p.fila > 0) || p.banda.ancho - q.banda.ancho || Math.abs((p.k + .5) * p.banda.ancho - cx) - Math.abs((q.k + .5) * q.banda.ancho - cx)); }
+    this.trabajar(ms); this.lago.position.x = Math.round(cx / 500) * 500; this.lago.visible = true;
   }
   // Panorama lejano para el reflejo del lago: se redibuja solo cada tanto.
   reflejar(renderer, escena, x, ocultar) {
