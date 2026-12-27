@@ -8,7 +8,12 @@ export class Sonido {
   arrancar() {
     if (this.c) { this.c.resume?.(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { this.c = new AC({ latencyHint: 'interactive' }); } catch { return; } const c = this.c; this.sr = c.sampleRate; c.resume?.();
-    this.sal = c.createGain(); this.sal.gain.value = 0.8; this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 6; this.comp.attack.value = 0.002; this.sal.connect(this.comp).connect(c.destination);
+    this.sal = c.createGain(); this.sal.gain.value = 0.8;
+    // Mezcla final: sin graves que el parlante no da, un freno suave y un tope que nunca deja pasar de 0,94.
+    // El compresor del navegador sube el volumen por su cuenta; "baja" lo compensa
+    const corte = c.createBiquadFilter(); corte.type = 'highpass'; corte.frequency.value = 75; corte.Q.value = 0.7; this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -16; this.comp.knee.value = 14; this.comp.ratio.value = 4; this.comp.attack.value = 0.004; this.comp.release.value = 0.22;
+    const baja = c.createGain(); baja.gain.value = 0.44; const tope = c.createWaveShaper(), cu = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = i / 2048 - 1, m = Math.abs(x); cu[i] = Math.sign(x) * (m < 0.7 ? m : 0.7 + 0.24 * Math.tanh((m - 0.7) / 0.24)); } tope.curve = cu;
+    this.sal.connect(corte).connect(this.comp).connect(baja).connect(tope).connect(c.destination); this.final = tope;
     this.fx = c.createGain(); this.fx.connect(this.sal); this.mus = c.createGain(); this.mus.gain.value = 0; this.directo = c.createGain(); this.mus.connect(this.directo).connect(this.sal);
     this.ruidoB = this.ruido(3); this.eco = c.createConvolver(); this.eco.buffer = this.sala(2.6); const ge = c.createGain(); ge.gain.value = 0.5; this.eco.connect(ge).connect(this.fx);
     // Motor
@@ -30,7 +35,7 @@ export class Sonido {
       const q = cil[j], t0 = (c + (j + q.t) / 12) * T, amp = q.a * (0.85 + Math.random() * 0.3), dur = k === 0 ? 0.075 : 0.045, n = dur * sr, i0 = Math.floor(t0 * sr), f1 = q.f * (1 + k * 0.16), f2 = q.f * 3.1 * (1 + k * 0.12), f3 = q.f * 6.7; let u = 0;
       for (let i = 0; i < n; i++) { const t = i / sr, e = Math.exp(-t * (k === 0 ? 46 : 70)); u += ((Math.random() * 2 - 1) - u) * 0.42; const s = Math.sin(6.283 * f1 * t) * 0.9 * e + Math.sin(6.283 * f2 * t + 0.6) * 0.42 * Math.exp(-t * 95) + Math.sin(6.283 * f3 * t) * 0.16 * Math.exp(-t * 170) + u * 0.55 * Math.exp(-t * 130); d[(((i0 + i) % N) + N) % N] += s * amp * Math.min(1, i / 14); }
     }
-    let m = 0; for (let i = 0; i < N; i++) { d[i] = Math.tanh(d[i] * 1.1); m = Math.max(m, Math.abs(d[i])); } for (let i = 0; i < N; i++) d[i] /= m; return b;
+    let m = 0; for (let i = 0; i < N; i++) { d[i] = Math.tanh(d[i] * 0.6); m = Math.max(m, Math.abs(d[i])); } for (let i = 0; i < N; i++) d[i] /= m; return b;
   }
   helice() { // una vuelta de hélice a 1000 vueltas por minuto, repetida con variaciones
     const vueltas = 12, T = 0.06, [b, d] = this.buffer(vueltas * T), N = d.length; let u = 0; for (let i = 0; i < N; i++) { const f = (i / N * vueltas * 4) % 1; u += ((Math.random() * 2 - 1) - u) * 0.25; const e = Math.exp(-((f - 0.3) ** 2) / 0.012); d[i] = (Math.sin(f * 6.283) * 0.55 + Math.sin(f * 12.566 + 0.8) * 0.3 + Math.sin(f * 18.85) * 0.14) + u * e * 1.3; } return b;

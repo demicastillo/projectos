@@ -8,8 +8,8 @@ export class Voces {
   async cargar() { const c = this.s.c; if (!c || this._c) return this._c; return this._c = Promise.all(Object.keys(FRASES).map(async (g) => { try { const r = await fetch(`recursos/voces/${g}.mp3`); this.b[g] = await c.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('voz', g, e); } })); }
   // Radio de avión: banda angosta, un poco saturada, con soplido y el chasquido del botón
   canal() {
-    if (this.en) return this.en; const c = this.s.c, n = (t, f, q) => { const x = c.createBiquadFilter(); x.type = t; x.frequency.value = f; x.Q.value = q; return x; }, e = c.createGain(), w = c.createWaveShaper(), cu = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cu[i] = Math.tanh(x * 3.2) / Math.tanh(3.2); } w.curve = cu;
-    const sal = c.createGain(); sal.gain.value = 0.62; e.connect(n('highpass', 420, 0.8)).connect(n('peaking', 1700, 0.9)).connect(w).connect(n('lowpass', 2900, 0.9)).connect(sal).connect(this.s.sal); e.gain.value = 1.35;
+    if (this.en) return this.en; const c = this.s.c, n = (t, f, q) => { const x = c.createBiquadFilter(); x.type = t; x.frequency.value = f; x.Q.value = q; return x; }, e = c.createGain(), w = c.createWaveShaper(), cu = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cu[i] = Math.tanh(x * 1.1) / Math.tanh(1.1); } w.curve = cu;
+    const sal = c.createGain(); sal.gain.value = 1.15; e.connect(n('highpass', 300, 0.7)).connect(n('peaking', 1700, 0.9)).connect(w).connect(n('lowpass', 4200, 0.7)).connect(sal).connect(this.s.sal); e.gain.value = 1;
     this.so = c.createBufferSource(); this.so.buffer = this.s.ruidoB; this.so.loop = true; this.gs = c.createGain(); this.gs.gain.value = 0; this.so.connect(this.gs).connect(e); this.so.start(); return this.en = e;
   }
   sonar(g, id, destino, t = 0) { const f = FRASES[g]?.[id], b = this.b[g]; if (!f || !b) return 0; const s = this.s.c.createBufferSource(); s.buffer = b; s.connect(destino); s.start(this.s.c.currentTime + t, Math.max(0, f[0] - 0.02), f[1] + 0.05); return f[1]; }
@@ -21,7 +21,7 @@ export class Voces {
   actualizar(dt) {
     this.t += dt; if (this.hablando && this.t > this.fin) { this.hablando = false; this.alHablar?.(''); this.duck(false); if (this.s.listo) { this.s.a(this.gs.gain, 0, 0.02); this.s.rafaga(0.05, 'bandpass', 1900, 900, 0.16, 0, 0, 1.5); } this.libre = this.t + 2.2; } if (this.hablando || this.t < this.libre) return;
     this.cola = this.cola.filter((q) => q.hasta > this.t); const q = this.cola.shift(); if (!q) return; const f = FRASES[q.g][q.id]; this.dicho[q.k] = this.t; let d = f[1];
-    if (this.s.listo && this.b[q.g]) { const e = this.canal(); this.s.rafaga(0.05, 'bandpass', 1500, 2300, 0.16, 0, 0, 1.5); this.s.a(this.gs.gain, 0.035, 0.03); this.sonar(q.g, q.id, e, 0.12); d += 0.2; this.duck(true); }
+    if (this.s.listo && this.b[q.g]) { const e = this.canal(); this.s.rafaga(0.05, 'bandpass', 1500, 2300, 0.16, 0, 0, 1.5); this.s.a(this.gs.gain, 0.012, 0.03); this.sonar(q.g, q.id, e, 0.12); d += 0.2; this.duck(true); }
     this.hablando = true; this.fin = this.t + d + 0.1; this.alHablar?.(f[2], q.g);
   }
 }
@@ -47,7 +47,7 @@ export class Radio {
     if (id === 'moscu') { if (i % 3 === 2 && this.v.b.mundo) return t + this.v.sonar('mundo', 'moscu', a, 0.3) + 2; const S = [[67, 64, 62, 55], [55, 62, 64, 60]][i % 3 % 2]; S.forEach((m, k) => this.campana(hz(m - 5), t + k * 0.95, 0.20, a)); return t + 5; }
     return t + 1;
   }
-  v2(a) { if (!this._v2) { const c = this.s.c, w = c.createWaveShaper(), cu = new Float32Array(129); for (let i = 0; i < 129; i++) cu[i] = Math.tanh((i / 64 - 1) * 2.6); w.curve = cu; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 500; const g = c.createGain(); g.gain.value = 0.5; w.connect(f).connect(g).connect(a); this._v2 = w; } return this._v2; }
+  v2(a) { if (!this._v2) { const c = this.s.c, w = c.createWaveShaper(), cu = new Float32Array(129); for (let i = 0; i < 129; i++) cu[i] = Math.tanh((i / 64 - 1) * 1.1); w.curve = cu; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 500; const g = c.createGain(); g.gain.value = 0.5; w.connect(f).connect(g).connect(a); this._v2 = w; } return this._v2; }
   // cerca: 0 en el hangar, 1 parado frente a la radio
   actualizar(dt, dial, cerca, prendida) {
     const s = this.s; if (!s.listo) return; if (!this.lista) this.armar(); this.t += dt; const vol = prendida ? 0.22 + cerca * 0.62 : 0; s.a(this.sal.gain, vol, 0.15); if (!prendida) { s.sintonia = 0; return; } let m = 0, dist = 1, cual = null; const ya = s.c.currentTime;
