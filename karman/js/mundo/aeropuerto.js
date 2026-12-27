@@ -1,6 +1,6 @@
 // Pistas y edificios de cada aeródromo.
 import * as THREE from 'three';
-import { conAire } from './cielo.js';
+import { U, conAire } from './cielo.js';
 import { PISTAS, altura } from './relieve.js';
 import { unir, caja, tubo } from '../modelos/formas.js';
 
@@ -39,7 +39,9 @@ function camion(x, z) {
 export class Aeropuertos {
   constructor(escena, tex) {
     this.g = new THREE.Group(); escena.add(this.g); this.mangas = []; const num = texturaNumeros();
-    const matEd = conAire(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.0, side: THREE.DoubleSide }));
+    const matEd = conAire(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.0, side: THREE.DoubleSide }), (s) => { s.vertexShader = 'varying vec3 vNW, vPW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vNW = normal; vPW = position;'); s.fragmentShader = 'varying vec3 vNW, vPW; uniform float uNevado, uMojado; uniform sampler2D tRuido, tGrano;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+ { float cu = .5 + .5 * sin(vPW.x * 14.); vec3 n = texture2D(tRuido, (vPW.xy + vPW.zz * .3) / 11.).rgb, m = texture2D(tRuido, vec2(vPW.x + vPW.z, vPW.y * .12) / 3.1).rgb; diffuseColor.rgb *= .80 + .24 * n.r + .20 * (m.g - .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .10, .055), smoothstep(.62, .80, m.b * .55 + n.g * .45) * .45 * smoothstep(.02, .10, diffuseColor.g)); // chapa con chorreaduras y óxido
+ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.76, .81, .88), uNevado * smoothstep(.35, .75, vNW.y + (n.r - .5) * .4)); }`); });
     for (const p of PISTAS) {
       const g = new THREE.Group(); g.position.x = p.x0; this.g.add(g); const largo = p.x1 - p.x0;
       const q = new THREE.PlaneGeometry(largo + 120, p.ancho + 8, 60, 2); q.rotateX(-Math.PI / 2); q.translate(largo / 2, 0.03, 0); g.add(this.pista(q, p, largo, num));
@@ -51,6 +53,14 @@ export class Aeropuertos {
         cosas.push(pinta(caja(820, 2.4, -152, 46, 4.8, 12), 0xcfc9b8), pinta(caja(820, 5, -152, 48, 0.5, 14), 0x7a2516)); for (let i = 0; i < 9; i++) cosas.push(pinta(caja(801 + i * 4.8, 2.5, -145.9, 2.4, 1.5, 0.1), 0x2a3c42));
         for (const [i, z] of [[0, -172], [1, -186]]) for (let k = 0; k < 2; k++) { const t = new THREE.CylinderGeometry(6, 6, 7, 24); t.translate(905 + k * 16, 3.5, z); cosas.push(pinta(t, 0xdedbcf)); }
         for (let i = 0; i < 26; i++) cosas.push(pinta(caja(560 + (i % 13) * 2.2, 0.5 + ((i / 13) | 0) * 0.9, -139 + (i % 3) * 0.3, 1, 0.85, 0.7), i % 4 ? 0x5a4630 : 0x3f4a2c));
+        // Tanque de agua, cartel, tambores, escaleras, carretilla de incendio y postes de luz
+        { const t = new THREE.CylinderGeometry(3, 3, 3.6, 18); t.translate(770, 12.5, -170); cosas.push(pinta(t, 0xb9b2a0)); const c = new THREE.ConeGeometry(3.2, 1.2, 18); c.translate(770, 14.9, -170); cosas.push(pinta(c, 0x7a2516)); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) cosas.push(pinta(tubo([770 + a * 2.6, 0, -170 + b * 2.6], [770 + a * 1.9, 10.8, -170 + b * 1.9], 0.13, 0.11, 5), 0x6b6a64)); }
+        cosas.push(pinta(tubo([829, 5, -152], [829, 7.4, -152], .32, .28, 8), 0x7a4a36));
+        for (let i = 0; i < 17; i++) cosas.push(pinta((() => { const b = new THREE.CylinderGeometry(.29, .29, .88, 12); b.translate(489 + (i % 6) * .62, .44 + (i > 11 ? .88 : 0), -72 - ((i / 6) | 0) % 2 * .64); return b; })(), [0x9b2415, 0x3f4a2c, 0xc9a12e, 0x36506b][i % 4]));
+        for (const [a, b] of [[523, -118], [648, -121]]) for (const s of [-.35, .35]) cosas.push(pinta(tubo([a, 0, b + s], [a + 1.5, 3.4, b + s], .04, .04, 4), 0xc08a2e), ...[.6, 1.2, 1.8, 2.4, 3].map((y) => pinta(caja(a + y * .44, y, b, .05, .05, .7), 0xc08a2e)));
+        cosas.push(pinta(caja(578, .55, -28, 1.2, .8, .7), 0xa81a0c), pinta(tubo([578.6, .7, -28], [579.8, .9, -28], .03, .03, 4), 0x222222));
+        for (let i = 0; i < 26; i++) { const a = 380 + i * 34; cosas.push(pinta(tubo([a, 0, -190], [a, 8, -190], .13, .09, 5), 0x5d4a35), pinta(caja(a, 7.4, -190, .1, .1, 1.8), 0x5d4a35)); for (const s of [-.75, .75]) cosas.push(pinta(caja(a + 17, 7.3, -190 + s, 34, .025, .025), 0x2a2a2a)); }
+        for (let i = 0; i < 5; i++) { const a = 850 + i * 26 + (i % 2) * 7, w = 9 + (i % 3) * 2, zc = -226 - (i % 2) * 12; cosas.push(pinta(caja(a, 1.7, zc, w, 3.4, 7), [0xe5e0d0, 0xb9c4b8, 0xd8c39a][i % 3])); const t = new THREE.ConeGeometry(w * .74, 2.4, 4); t.rotateY(Math.PI / 4); t.scale(1, 1, .72); t.translate(a, 4.5, zc); cosas.push(pinta(t, [0xa03a22, 0x5c665e, 0x7a4a36][(i * 2) % 3]), pinta(caja(a - w * .2, 1.7, zc + 3.55, 1.1, 1.2, .05), 0x2a3c42), pinta(caja(a + w * .22, 1.3, zc + 3.55, 1, 2.2, .05), 0x5d3b26)); }
       } else {
         cosas.push(...hangar(300, -70, 22, 24, 9)); cosas.push(pinta(caja(350, 2.2, -72, 14, 4.4, 8), 0xe5e0d0)); const t = new THREE.ConeGeometry(11, 3.4, 4); t.rotateY(Math.PI / 4); t.scale(1, 1, 0.62); t.translate(350, 6.1, -72); cosas.push(pinta(t, 0xa03a22));
         cosas.push(...[0, 1, 2, 3].map((i) => pinta(tubo([392 + (i & 1) * 3, 0, -76 + (i >> 1) * 3], [393.5, 13, -74.5], 0.09, 0.05, 5), 0x9aa0a0))); const m = new THREE.CylinderGeometry(2.6, 2.6, 0.08, 18); m.rotateX(Math.PI / 2); m.translate(393.5, 13, -73.8); cosas.push(pinta(m, 0xb9bfbf));
@@ -60,13 +70,13 @@ export class Aeropuertos {
       for (let x = 0; x <= largo; x += 60) for (const s of [-1, 1]) { cosas.push(pinta(caja(x, 0.17, s * (p.ancho / 2 + 1.6), 0.22, 0.34, 0.22), p.tipo === 'asfalto' ? 0xf4e7b0 : 0xffffff, 0.6)); }
       const ed = new THREE.Mesh(unirColor(cosas), matEd); ed.receiveShadow = true; g.add(ed);
       this.sombras(g, p);
-      this.papi(g, p, largo); this.manga(g, p.base ? 250 : 140, -58);
+      this.papi(g, p, largo); this.manga(g, p.base ? 396 : 140, p.base ? -34 : -58); this.luces(g, p, largo);
     }
   }
   pista(geo, p, largo, num) {
     const m = conAire(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), (s) => {
       s.uniforms.tNum = { value: num }; s.vertexShader = 'varying vec3 vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vL = position;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tNum, tRuido, tGrano; varying vec3 vL;
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tNum, tRuido, tGrano; uniform float uMojado, uNevado, uTiempo; varying vec3 vL; float gAgua = 0.;
         float caja(float v, float a, float b, float f){ return smoothstep(a - f, a + f, v) * (1. - smoothstep(b - f, b + f, v)); }`)
         .replace('#include <map_fragment>', `{
           float x = vL.x, z = vL.z, L = ${largo.toFixed(1)}, A = ${(p.ancho / 2).toFixed(1)}; float fx = max(fwidth(x), .01), fz = max(fwidth(z), .01);
@@ -74,7 +84,10 @@ export class Aeropuertos {
           float borde = 1. - smoothstep(A - .3, A + .6 + n2.r * 1.6, abs(z)); borde *= caja(x, -40. - n2.r * 3., L + 40. + n2.g * 3., 1.5);
           ${p.tipo === 'asfalto' ? `
           vec3 c = mix(vec3(.070, .070, .073), vec3(.115, .112, .106), n1.r * .7 + n2.g * .3) * (.72 + .55 * g);
-          c *= 1. - .35 * caja(fract(x / 7.5), .0, .012, fx / 7.5) ; c = mix(c, vec3(.03), smoothstep(.70, .78, n1.b) * .35);
+          float fino = mix(texture2D(tGrano, vec2(x, z) / .8).r, .5, smoothstep(.01, .06, fx)); c *= .62 + .76 * fino;
+          vec2 w = vec2(x, z) + (n2.rg - .5) * 5.; float gr = abs(texture2D(tRuido, w / 37.).r - .5) + abs(n1.g - .5) * .25; c = mix(c, vec3(.018), (1. - smoothstep(.0, .008 + fx * .02, gr)) * .75 / (1. + fx * 12.)); // grietas selladas con brea
+          c = mix(c, vec3(.058, .057, .060), caja(fract(x / 61.), .0, .13, fx / 61.) * step(.5, fract(sin(floor(x / 61.) * 12.9) * 437.)) * caja(z, -9. + 6. * fract(floor(x / 61.) * .37), 1. + 6. * fract(floor(x / 61.) * .37), fz) * .7); // parches
+          c *= 1. - .45 * caja(fract(x / 7.5), .0, .010, fx / 7.5) / (1. + fx * 6.); c = mix(c, vec3(.03), smoothstep(.70, .78, n1.b) * .35);
           float goma = (exp(-pow((x - 330.) / 150., 2.)) + exp(-pow((x - L + 330.) / 150., 2.))) * exp(-pow(z / 6.5, 2.)) * (.45 + .5 * n2.r); c = mix(c, vec3(.022), goma * .85);
           float bl = 0.; float u = x < L * .5 ? x : L - x; float zz = x < L * .5 ? z : -z;
           bl = max(bl, caja(fract((x - 90.) / 50.), 0., .6, fx / 50.) * caja(abs(z), -.1, .45, fz) * step(110., u));
@@ -84,22 +97,39 @@ export class Aeropuertos {
           vec2 q = vec2(zz / 13. + .5, (u - 48.) / 20.); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) bl = max(bl, texture2D(tNum, vec2((x < L * .5 ? 0. : .5) + (1. - q.x) * .5, q.y)).r);
           bl *= .92 - .30 * smoothstep(.35, .9, n2.b) - .35 * smoothstep(.52, .8, g); bl *= 1. - goma * .6; c = mix(c, vec3(.74, .73, .69), bl);` : `
           vec3 c = mix(vec3(.16, .19, .055), vec3(.25, .22, .085), n1.r) * (.6 + .7 * g); float hu = exp(-pow((abs(z) - 1.8) / .8, 2.)); c = mix(c, vec3(.20, .145, .085), hu * .55 * smoothstep(.3, .6, n1.g)); borde *= .8;`}
-          diffuseColor = vec4(c, borde); }`);
+          ${p.tipo === 'asfalto' ? 'gAgua = uMojado * (.42 + .58 * smoothstep(.50, .74, n1.r * .55 + n2.g * .30 + n2.r * .15));' : ''}
+          c *= 1. - uMojado * .42; float nv = uNevado * smoothstep(.40, .62, n2.r * .5 + n1.b * .3 + .25 * smoothstep(3., A, abs(z)) + (g - .5) * .25 - .12 * exp(-pow((abs(z) - 2.) / .7, 2.))); c = mix(c, vec3(.74, .79, .87) * (.85 + .3 * g), nv * .92); gAgua *= 1. - nv;
+          diffuseColor = vec4(c, borde); }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .20, gAgua);')
+        .replace('#include <normal_fragment_maps>', 'if (gAgua > .1) { vec2 o = texture2D(tGrano, vL.xz / 1.7 + uTiempo * .9).rg - .5; normal = normalize(normal + (viewMatrix * vec4(o.x, 0., o.y, 0.)).xyz * .10 * gAgua); }');
     });
     const o = new THREE.Mesh(geo, m); o.receiveShadow = true; o.renderOrder = 2; return o;
   }
   plataforma(geo) {
     const m = conAire(new THREE.MeshStandardMaterial({ roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), (s) => {
       s.vertexShader = 'varying vec3 vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vL = position;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRuido, tGrano; varying vec3 vL;').replace('#include <map_fragment>', `{ vec2 p = vL.xz; vec3 n = texture2D(tRuido, p / 60.).rgb; float g = mix(texture2D(tGrano, p / 3.).g, .5, smoothstep(.1, .6, fwidth(p.x)));
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRuido, tGrano; uniform float uMojado, uNevado; varying vec3 vL;').replace('#include <map_fragment>', `{ vec2 p = vL.xz; vec3 n = texture2D(tRuido, p / 60.).rgb; float g = mix(texture2D(tGrano, p / 3.).g, .5, smoothstep(.1, .6, fwidth(p.x)));
         vec2 b = floor(p / 6.); float id = fract(sin(dot(b, vec2(12.98, 78.2))) * 4375.5); vec2 f = abs(fract(p / 6.) - .5); float fw = fwidth(p.x) / 6. + fwidth(p.y) / 6.; float j = smoothstep(.49 - fw, .495, max(f.x, f.y));
-        vec3 c = mix(vec3(.21, .205, .19), vec3(.30, .29, .27), id * .5 + n.r * .5) * (.8 + .35 * g); c = mix(c, vec3(.08), j * .6 / (1. + fw * 30.)); c = mix(c, vec3(.05), smoothstep(.66, .8, n.b) * .5); diffuseColor.rgb = c; }`); });
+        vec3 c = mix(vec3(.21, .205, .19), vec3(.30, .29, .27), id * .5 + n.r * .5) * (.8 + .35 * g); c = mix(c, vec3(.08), j * .6 / (1. + fw * 30.)); c = mix(c, vec3(.05), smoothstep(.72, .84, n.b) * .28); c *= 1. - uMojado * .4; c = mix(c, vec3(.74, .79, .87), uNevado * smoothstep(.38, .6, n.r * .7 + g * .3) * .9); diffuseColor.rgb = c; }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .30, uMojado);'); });
     const o = new THREE.Mesh(geo, m); o.receiveShadow = true; return o;
   }
   sombras(g, p) { // sombra suave al pie de los edificios
     const L = p.base ? [[543, -166, 100, 52], [640, -172, 58, 58], [745, -146, 22, 14], [1030, -164, 80, 40], [820, -152, 54, 20], [612, -112, 10, 4], [913, -179, 34, 30]] : [[300, -80, 28, 32], [350, -72, 20, 14]];
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 10, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(0.55, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
     const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, fog: false }); const gs = L.map(([a, z, w, d]) => { const q = new THREE.PlaneGeometry(w * 1.35, d * 1.5); q.rotateX(-Math.PI / 2); q.translate(a + 3, 0.05, z + 2); return q; }); const o = new THREE.Mesh(unir(gs), m); o.renderOrder = 2; g.add(o);
+  }
+  // Balizas, ventanas y reflectores: de día casi no se ven, de noche y con lluvia mandan
+  luces(g, p, largo) {
+    const L = []; const l = (x, y, z, r, v, b, s, dia = 0) => L.push([x, y, z, s, r, v, b, dia]);
+    if (p.base) { for (let x = 0; x <= largo; x += 60) for (const s of [-1, 1]) l(x, .4, s * (p.ancho / 2 + 1.6), 1, .82, .5, .55, .12); for (let i = 0; i < 9; i++) { l(-4, .4, -16 + i * 4, .2, 1, .35, .6, .15); l(largo + 4, .4, -16 + i * 4, 1, .12, .06, .6, .15); } for (let i = 1; i < 9; i++) l(-i * 45, .6, 0, 1, .9, .72, .8, .1);
+      for (const [x, y, z] of [[520, 9.6, -149], [566, 9.6, -149], [640, 11.6, -151], [1010, 8.2, -149], [1050, 8.2, -149]]) l(x, y, z, 1, .74, .38, 1.6); l(742, 12.2, -140, 1, .86, .6, 1.3); for (let i = 0; i < 9; i++) if (i % 3 !== 1) l(801 + i * 4.8, 2.5, -145.6, 1, .72, .36, .9); l(742, 19, -146, 1, .1, .05, .9, .5); }
+    else for (let x = 0; x <= largo; x += 90) for (const s of [-1, 1]) l(x, .5, s * (p.ancho / 2 + 1.6), 1, .55, .2, .7); // faroles a querosén
+    const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.setAttribute('a', new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap((v) => v.slice(0, 4))), 4)); q.setAttribute('b', new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap((v) => v.slice(4))), 4)); q.instanceCount = L.length;
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNoche: U.uNoche, uNublado: U.uNublado, uBruma: U.uBruma }, vertexShader: 'attribute vec4 a, b; varying vec2 v; varying vec3 c; uniform float uNoche, uNublado, uBruma; void main(){ vec4 p = modelViewMatrix * vec4(a.xyz, 1.); float d = -p.z; float f = max(uNoche, max(b.w, uNublado * .35)); float t = a.w * (1. + uNoche * .8) + d * .0045; p.xy += position.xy * t * 2.2; p.z += .6; v = position.xy * 2.; c = b.rgb * f * exp(-d * uBruma * .5) * min(1., 1.6 - d / 16000.); gl_Position = projectionMatrix * p; }', fragmentShader: 'varying vec2 v; varying vec3 c; void main(){ float r = length(v); float k = exp(-r * r * 26.) * 1.6 + exp(-r * 5.5) * .55; k *= smoothstep(1., .6, r); gl_FragColor = vec4(c * k, 1.); }' });
+    const o = new THREE.Mesh(q, m); o.frustumCulled = false; o.renderOrder = 6; g.add(o); this.focos = this.focos || []; this.focos.push(o);
+    if (p.base) { // charcos de luz delante de los hangares
+      const k = document.createElement('canvas'); k.width = k.height = 64; const x = k.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,190,100,.55)'); gr.addColorStop(.5, 'rgba(255,170,80,.18)'); gr.addColorStop(1, 'rgba(255,160,70,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+      const gs = [[520, 34], [566, 34], [640, 44], [1010, 28], [1050, 28], [742, 24], [820, 46]].map(([a, w]) => { const c = new THREE.PlaneGeometry(w * 1.3, w * 1.2); c.rotateX(-Math.PI / 2); c.translate(a, .08, -136); return c; }); this.charcos = new THREE.Mesh(unir(gs), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(k), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); this.charcos.renderOrder = 3; g.add(this.charcos); }
   }
   papi(g, p, largo) { // luces de senda: rojas si venís bajo, blancas si venís alto
     this.papis = this.papis || []; for (const [x, dir] of [[300, 1], [largo - 300, -1]]) for (let i = 0; i < 4; i++) { const m = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false }); const o = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), m); o.position.set(x, 0.75, -(p.ancho / 2 + 8 + i * 5)); g.add(o); this.papis.push({ m, o, x: p.x0 + x, dir, ang: (2.5 + i * 0.33) * Math.PI / 180 }); }
@@ -110,6 +140,7 @@ export class Aeropuertos {
     g.add(t); this.mangas.push(segs);
   }
   actualizar(t, viento, pos) {
+    if (this.charcos) this.charcos.visible = U.uNoche.value > 0;
     const v = Math.abs(viento), caida = 1.35 * Math.exp(-v / 4.5);
     for (const s of this.mangas) { s[0].rotation.y = viento < 0 ? Math.PI : 0; s.forEach((q, i) => { q.rotation.z = -caida / 3.2 * (i < 4 ? 1 : 0.35) + Math.sin(t * (2.2 + v * 0.25) - i * 0.8) * 0.05 * Math.min(1, v / 4); }); }
     for (const p of this.papis) { const dx = (p.x - pos.x) * p.dir, a = Math.atan2(pos.y - 1, Math.max(1, dx)), alto = dx > 0 && a > p.ang; p.m.color.setRGB(alto ? 2.4 : 2.6, alto ? 2.3 : 0.16, alto ? 1.9 : 0.08); const d = Math.abs(pos.x - p.x); p.o.scale.setScalar(1 + Math.min(14, d / 160)); }

@@ -1,20 +1,21 @@
 // Junta todo lo que se ve. No sabe nada de botones ni de reglas del juego.
 import * as THREE from 'three';
-import { Cielo, U, HORAS, instalarAire } from './mundo/cielo.js';
+import { Cielo, U, HORAS, TIEMPOS, instalarAire } from './mundo/cielo.js';
 import { Terreno } from './mundo/terreno.js';
 import { Nubes } from './mundo/nubes.js';
 import { Aeropuertos } from './mundo/aeropuerto.js';
-import { Particulas, Estela } from './mundo/particulas.js';
-import { suelo } from './mundo/relieve.js';
+import { Vida } from './mundo/vida.js';
+import { Particulas, Estela, Precipitacion } from './mundo/particulas.js';
+import { suelo, ponerPiso } from './mundo/relieve.js';
 import { crearP51 } from './modelos/p51.js';
 import { Camara } from './camara.js';
 
-const ARCHIVOS = { fuselaje: 'p51-fuselaje', fuselajeRM: 'p51-fuselaje-rm', fuselajeN: 'p51-fuselaje-n', ala: 'p51-ala', alaRM: 'p51-ala-rm', alaN: 'p51-ala-n', ruido: 'ruido', grano: 'grano', montana: 'montana-n', agua: 'agua-n', nubes: 'nubes', follaje: 'follaje', humo: 'humo' };
-const REPITE = ['ruido', 'grano', 'montana', 'agua'], COLOR = ['fuselaje', 'ala', 'follaje'];
+const ARCHIVOS = { fuselaje: 'p51-fuselaje', fuselajeRM: 'p51-fuselaje-rm', fuselajeN: 'p51-fuselaje-n', ala: 'p51-ala', alaRM: 'p51-ala-rm', alaN: 'p51-ala-n', ruido: 'ruido', grano: 'grano', montana: 'montana-n', agua: 'agua-n', nubes: 'nubes', follaje: 'follaje', humo: 'humo', piso: 'piso' };
+const REPITE = ['ruido', 'grano', 'montana', 'agua', 'piso'], COLOR = ['fuselaje', 'ala', 'follaje'];
 
 export async function cargarTexturas(avance) {
   const l = new THREE.TextureLoader(), T = {}, claves = Object.keys(ARCHIVOS); let n = 0;
-  await Promise.all(claves.map(async (k) => { const t = await l.loadAsync(`recursos/${ARCHIVOS[k]}.webp`); if (REPITE.includes(k)) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (COLOR.includes(k)) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = k === 'nubes' || k === 'humo' ? 1 : 4; T[k] = t; avance(++n / claves.length); }));
+  await Promise.all(claves.map(async (k) => { const t = await l.loadAsync(`recursos/${ARCHIVOS[k]}.webp`); if (REPITE.includes(k)) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (COLOR.includes(k)) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = k === 'nubes' || k === 'humo' ? 1 : k === 'piso' || k === 'fuselaje' ? 8 : 4; T[k] = t; avance(++n / claves.length); }));
   return T;
 }
 
@@ -26,11 +27,11 @@ export class Escena {
     U.tRuido.value = tex.ruido; U.tGrano.value = tex.grano;
     const s = this.s = new THREE.Scene(); s.fog = new THREE.Fog(0xffffff, 1, 2);
     this.camara = new Camara(); this.cielo = new Cielo(r, s); this.terreno = new Terreno(s, tex, calidad, r); this.nubes = new Nubes(s, tex.nubes, calidad.nubes); this.aero = new Aeropuertos(s, tex);
-    this.part = new Particulas(s, tex.humo, calidad.particulas); this.estelas = [new Estela(s), new Estela(s)];
+    this.part = new Particulas(s, tex.humo, calidad.particulas); this.vida = new Vida(s, this.part); this.lluvia = new Precipitacion(s, calidad.gotas || 1100); this.estelas = [new Estela(s), new Estela(s)];
     this.modelo = crearP51(tex); this.modelo.raiz.traverse((o) => { if (o.material) o.material.fog = false; }); s.add(this.modelo.raiz); this.disco(); this.llamas(tex.humo); this.restos = [];
     this.ponerHora(HORAS.tarde); this.escala = 1; this.q1 = new THREE.Quaternion(); this.q2 = new THREE.Quaternion();
   }
-  ponerHora(h) { this.cielo.ponerHora(h); this.terreno.xReflejo = null; }
+  ponerHora(h, t = TIEMPOS.despejado) { ponerPiso(t); this.cielo.ponerHora(h, t); this.terreno.xReflejo = null; }
   // Hélice girando: disco difuso con las palas insinuadas
   disco() {
     const g = new THREE.CircleGeometry(1.7, 48); g.rotateY(Math.PI / 2);
@@ -57,18 +58,17 @@ export class Escena {
   }
 
   dibujar(a, dt, viento, t) {
-    U.uTiempo.value = t % 4000; U.uSoplo.value = viento; const m = this.modelo, amb = this.cielo.colorAmbiente, C = this.camara;
-    C.colocar(a, suelo, false, dt);
-    if (this.cielo.actualizar(C.c.position.y)) { /* tabla nueva */ }
+    U.uTiempo.value = t % 4000; U.uSoplo.value = viento; const m = this.modelo, C = this.camara;
+    C.colocar(a, suelo, false, dt); this.cielo.actualizar(C.c.position.y); this.cielo.mezclar(C.c.position.y); const amb = this.cielo.colorAmbiente;
     this.ubicar(a); m.raiz.visible = !a.estrellado;
     m.actualizar(a, dt);
     const giro = a.rpm * 0.479, k = THREE.MathUtils.smoothstep(giro, 140, 420); m.p.palasGrupo.visible = k < 0.98 && !a.roto.helice; this.oDisco.visible = k > 0.02 && !a.roto.helice; this.matDisco.uniforms.uA.value = k; this.matDisco.uniforms.uG.value = t * 7; this.matDisco.uniforms.uAmb.value.set(...amb); if (m.p.palasGrupo.visible) m.p.palasGrupo.scale.setScalar(1);
-    const f = a.kW > 30 ? (0.10 + 0.5 * Math.max(0, a.potencia - 0.5)) * (0.7 + 0.5 * Math.random()) * (this.cielo.hora === HORAS.ocaso ? 1.8 : 0.5) : 0; this.matLlama.color.setRGB(f * 1.0, f * 0.42, f * 0.55);
+    const f = a.kW > 30 ? (0.10 + 0.5 * Math.max(0, a.potencia - 0.5)) * (0.7 + 0.5 * Math.random()) * ((this.cielo.hora.noche || this.cielo.hora === HORAS.ocaso) ? 1.8 : 0.5) : 0; this.matLlama.color.setRGB(f * 1.0, f * 0.42, f * 0.55);
     this.cielo.seguir(m.raiz.position, a.altura);
-    this.estelasAla(a, dt); this.part.actualizar(dt, C.c, amb, viento, suelo); this.moverRestos(dt);
+    this.estelasAla(a, dt); this.part.actualizar(dt, C.c, amb, viento, suelo); this.moverRestos(dt); this.lluvia.actualizar(dt, this.cielo.tiempo.cae, C.c, C.d, a.vx, a.vy, viento, amb);
     this.terreno.actualizar(C.c, C.c.position.y); this.terreno.colorAgua(amb); this.terreno.pasto.actualizar(C.c.position.x, a.altura, C.d);
-    this.nubes.actualizar(C.c, dt, amb, viento * 1.4); this.aero.actualizar(t, viento, a);
-    this.terreno.reflejar(this.r, this.s, C.c.position.x, [this.nubes.malla, this.part.o, m.raiz, this.aero.g, this.estelas[0].o, this.estelas[1].o]);
+    this.nubes.actualizar(C.c, dt, amb, viento * 1.4); this.aero.actualizar(t, viento, a); this.vida.actualizar(dt, t, a, viento, amb);
+    this.terreno.reflejar(this.r, this.s, C.c.position.x, [this.nubes.malla, this.part.o, this.lluvia.o, m.raiz, this.aero.g, this.vida.e, this.estelas[0].o, this.estelas[1].o]);
     this.r.info.reset(); this.r.render(this.s, C.c);
   }
   estelasAla(a, dt) {

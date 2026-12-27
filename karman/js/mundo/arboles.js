@@ -50,8 +50,8 @@ const ESPECIES = [ // [armar, variantes, alto mínimo, alto máximo, medio ancho
 ];
 // Colores de fines de verano: verdes que ya se pasan al ocre y al rojo
 const TINTES = [
-  (r, o) => (r() < o ? [2.0 + r() * .5, .95 + r() * .3, .5] : r() < o ? [1.7, 1.32, .55] : [.80 + r() * .35, .95 + r() * .22, .75 + r() * .3]),
-  (r) => [.62 + r() * .2, .78 + r() * .2, .66 + r() * .2], (r) => [.80 + r() * .35, .92 + r() * .25, .9 + r() * .3],
+  (r, o) => (r() < o ? [2.0 + r() * .5, .95 + r() * .3, .5] : r() < o ? [1.7, 1.32, .55] : [.82 + r() * .32, .80 + r() * .20, .62 + r() * .25]),
+  (r) => [.60 + r() * .2, .66 + r() * .18, .60 + r() * .2], (r) => [.82 + r() * .35, .84 + r() * .25, .9 + r() * .3],
   (r, o) => (r() < o * 1.8 ? [1.35 + r() * .4, .55 + r() * .25, .35] : [.8 + r() * .3, .85 + r() * .2, .7]), () => [1, 1, 1],
 ];
 const FILAS = 4, COLS = 4;
@@ -101,7 +101,7 @@ export class Bosque {
         .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.x * sitio.w * ANCHO(tono4.w), position.y * sitio.w, 0.) + sitio.xyz; vPosM = (modelMatrix * vec4(transformed, 1.)).xyz;')
         .replace('void main() {', `float ANCHO(float t){ int i = int(abs(t) - .5); ${this.modelos.map((m) => `if (i == ${m.id}) return ${m.a.toFixed(2)};`).join(' ')} return .5; }\nvoid main() {`);
       s.fragmentShader = 'varying vec3 vTono, vPosM; varying vec2 vQ; uniform vec3 uSol; uniform float uNevado; float vTras = 0.;\n' + s.fragmentShader
-        .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = diffuseColor.rgb * diffuseColor.rgb * 2.; diffuseColor.rgb *= vTono; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .82, .88), uNevado * smoothstep(-.4, .6, vQ.y) * .6);')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = diffuseColor.rgb * diffuseColor.rgb * 2.; diffuseColor.rgb *= vTono; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .82, .88), uNevado * smoothstep(-.2, .8, vQ.y + dot(diffuseColor.rgb, vec3(3.)) - .5) * .55);')
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n { vec3 nw = normalize(vec3(vQ.x * .95, vQ.y * .75 + .25, .62)); normal = normalize((viewMatrix * vec4(nw, 0.)).xyz); diffuseColor.rgb *= .62 + .38 * smoothstep(-1., .5, vQ.y); }');
     });
     this.matSombra = this.sombra();

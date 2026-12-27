@@ -14,53 +14,73 @@ const BANDAS = [
   { ancho: 262144, nx: 72, z0: -46000, z1: -330000, filas: 26, exp: 2.0, det: 4, tope: 1e9 },
 ];
 
+// El suelo se pinta en el momento. De cerca: matas, canto rodado y pasto con relieve. De lejos: bosque, roca y nieve.
 const GLSL_SUELO = /* glsl */`
-uniform sampler2D tRuido, tGrano, tMontana; varying vec3 vPos; varying vec3 vNor; varying float vPista;
+uniform sampler2D tRuido, tGrano, tMontana, tPiso; uniform float uMojado, uNevado; varying vec3 vPos; varying vec3 vNor; varying float vPista; vec3 gInc = vec3(0.);
 vec3 lin(float r, float g, float b){ return pow(vec3(r, g, b) / 255., vec3(2.2)); }
 vec3 colorSuelo(out float mancha){
   vec2 p = vPos.xz; float y = vPos.y; float pend = 1. - vNor.y;
   float dist = length(vPos - cameraPosition);
   vec3 n1 = texture2D(tRuido, p / 5300.).rgb, n2 = texture2D(tRuido, p / 790. + .37).rgb, n3 = texture2D(tRuido, p / 97.).rgb;
-  float g = mix(texture2D(tGrano, p / 9.).b, .5, smoothstep(60., 420., dist));
-  float g2 = mix(texture2D(tGrano, p / 2.1).g, .5, smoothstep(20., 120., dist));
-  float v = n1.r * .5 + n2.r * .3 + n3.r * .2;
-  // Estepa: coirón dorado, pasto y tierra
-  vec3 coiron = lin(176., 152., 92.), pasto = lin(112., 118., 58.), tierra = lin(134., 108., 78.);
-  vec3 c = mix(coiron, pasto, smoothstep(.40, .62, n2.r * .6 + n1.g * .4)); c = mix(c, tierra, smoothstep(.60, .74, n2.g * .55 + n3.b * .45) * .6); c = mix(c, c * vec3(.62, .74, .60), smoothstep(-3500., -7000., p.y) * .8);
-  c *= .62 + .55 * g + .22 * (g2 - .5) + .30 * (n3.r - .5);
-  // Bosque de lengas y cipreses en las laderas bajas
-  float bosque = smoothstep(.47, .56, n1.b * .35 + n2.r * .40 + n1.r * .25 + .10 * smoothstep(20., 300., y) + .30 * (texture2D(tRuido, p / 340.).g - .5) + .22 * (n3.g - .5) * exp(-dist / 9000.)) * (1. - smoothstep(820., 1120., y + 260. * (n2.r - .5))) * smoothstep(8., 40., y) * (1. - smoothstep(.30, .46, pend)) * smoothstep(1500., 5000., -p.y);
-  float copa = texture2D(tRuido, p / 210.).g; vec3 verde = mix(lin(38., 56., 30.), lin(74., 84., 38.), copa); verde = mix(verde, lin(142., 74., 34.), smoothstep(.60, .74, n2.b) * smoothstep(500., 900., y) * .8);
-  c = mix(c, verde * (.55 + .9 * copa), bosque);
-  // Roca, acarreo y nieve
-  float veta = texture2D(tRuido, vec2(p.x / 1700. + p.y / 2900., y / 560. + n2.g * .55 + n1.b * .8)).r; vec3 roca = mix(lin(94., 86., 80.), lin(142., 130., 118.), veta) * (.7 + .5 * n3.g);
-  float r = max(smoothstep(.26, .44, pend + (n3.r - .5) * .14), smoothstep(780., 1250., y + 420. * (n2.r - .5)));
-  c = mix(c, roca, r * smoothstep(30., 220., y));
-  float nieve = smoothstep(1080., 1560., y + 620. * (n2.r - .5) + 240. * (n3.r - .5)) * (1. - smoothstep(.40, .62, pend + (n3.r - .5) * .10 + (n2.b - .5) * .10));
-  c = mix(c, vec3(.80, .85, .92), nieve);
+  vec3 coiron = lin(186., 158., 92.), pasto = lin(108., 116., 54.), tierra = lin(130., 108., 82.);
+  vec3 c; float g; float brote = 0.;
+  #ifdef CERCA
+    // Dos tamaños de mata girados entre sí para que no se note que se repite
+    vec4 q1 = texture2D(tPiso, p / 13.), q2 = texture2D(tPiso, mat2(.86, .51, -.51, .86) * p / 47. + .3), q3 = texture2D(tPiso, mat2(.42, -.91, .91, .42) * p / 171. + .6);
+    float k1 = 1. - smoothstep(50., 260., dist), k2 = 1. - smoothstep(240., 900., dist) * .75; float ver = smoothstep(.38, .60, n2.r * .6 + n1.g * .4 + (n3.g - .5) * .25);
+    float m1 = clamp((q1.a - .25) / .75, 0., 1.), m2 = clamp((q2.a - .25) / .75, 0., 1.), m3 = clamp((q3.a - .25) / .75, 0., 1.);
+    float seco = smoothstep(.56, .72, n2.g * .5 + n3.b * .5);
+    c = mix(mix(tierra * 1.05, lin(158., 148., 132.), n3.r * .7), mix(coiron * .72, pasto * .9, ver), .62 - .45 * seco); c *= .42 + 1.05 * mix(.55, q1.b, k1);
+    vec3 mata = mix(coiron * 1.12, mix(pasto, lin(92., 104., 56.), n3.g), ver * .8);
+    c = mix(c, mata * mix(.80, .30 + 1.35 * q1.b, k1), m1 * (.30 + .70 * k1) * (1. - seco * .4));
+    vec3 arb = mix(lin(74., 86., 46.), lin(122., 112., 62.), n3.r); c = mix(c, arb * (.30 + 1.25 * q2.b), m2 * k2 * smoothstep(.40, .62, n3.b * .5 + n2.r * .5) * .85);
+    c = mix(c, lin(70., 80., 44.) * (.4 + 1.1 * q3.b), m3 * .55 * smoothstep(.48, .66, n2.b)); brote = m1 * k1;
+    gInc = -vec3(q1.r - .5, 0., q1.g - .5) * 1.7 * k1 - vec3(q2.r - .5, 0., q2.g - .5) * (1.5 * k2 * (1. - .5 * k1)) - vec3(q3.r - .5, 0., q3.g - .5) * .8;
+    g = mix(.5, q1.b, k1); vec3 roca = mix(lin(94., 86., 80.), lin(142., 130., 118.), n3.b) * (.55 + .8 * g);
+    c = mix(c, roca, smoothstep(.20, .40, pend + (n3.r - .5) * .14));
+  #else
+    g = mix(texture2D(tGrano, p / 9.).b, .5, smoothstep(60., 420., dist));
+    c = mix(coiron, pasto, smoothstep(.40, .62, n2.r * .6 + n1.g * .4)); c = mix(c, tierra, smoothstep(.60, .74, n2.g * .55 + n3.b * .45) * .6); c = mix(c, c * vec3(.62, .74, .60), smoothstep(-3500., -7000., p.y) * .8);
+    c *= .62 + .55 * g + .30 * (n3.r - .5);
+    // Bosque de lengas y cipreses en las laderas bajas
+    float bosque = smoothstep(.47, .56, n1.b * .35 + n2.r * .40 + n1.r * .25 + .10 * smoothstep(20., 300., y) + .30 * (texture2D(tRuido, p / 340.).g - .5) + .22 * (n3.g - .5) * exp(-dist / 9000.)) * (1. - smoothstep(820., 1120., y + 260. * (n2.r - .5))) * smoothstep(8., 40., y) * (1. - smoothstep(.30, .46, pend)) * smoothstep(1500., 5000., -p.y);
+    float copa = texture2D(tRuido, p / 210.).g; vec3 verde = mix(lin(38., 56., 30.), lin(74., 84., 38.), copa); verde = mix(verde, lin(142., 74., 34.), smoothstep(.60, .74, n2.b) * smoothstep(500., 900., y) * .8);
+    c = mix(c, verde * (.55 + .9 * copa), bosque);
+    // Roca, acarreo y nieve
+    float veta = texture2D(tRuido, vec2(p.x / 1700. + p.y / 2900., y / 560. + n2.g * .55 + n1.b * .8)).r; vec3 roca = mix(lin(94., 86., 80.), lin(142., 130., 118.), veta) * (.7 + .5 * n3.g);
+    float r = max(smoothstep(.26, .44, pend + (n3.r - .5) * .14), smoothstep(780., 1250., y + 420. * (n2.r - .5)));
+    c = mix(c, roca, r * smoothstep(30., 220., y));
+    float baja = uNevado * 1000.; float nieve = smoothstep(1080. - baja, 1560. - baja, y + 620. * (n2.r - .5) + 240. * (n3.r - .5)) * (1. - smoothstep(.40, .62, pend + (n3.r - .5) * .10 + (n2.b - .5) * .10));
+    c = mix(c, vec3(.80, .85, .92), nieve * (1. - bosque * .45 * uNevado)); brote = bosque * .6;
+  #endif
   // Playa de canto rodado y fondo del lago
-  float orilla = 1. - smoothstep(${(AGUA + 0.6).toFixed(1)}, ${(AGUA + 4.5).toFixed(1)}, y + (n3.r - .5) * 3.); c = mix(c, lin(150., 142., 128.) * (.55 + .7 * g), orilla);
+  float orilla = 1. - smoothstep(${(AGUA + 0.6).toFixed(1)}, ${(AGUA + 4.5).toFixed(1)}, y + (n3.r - .5) * 3.); c = mix(c, lin(150., 142., 128.) * (.45 + .9 * g), orilla);
   c = mix(c, lin(96., 88., 74.), (1. - smoothstep(${(AGUA - 1.2).toFixed(1)}, ${(AGUA + 0.4).toFixed(1)}, y)) * .75);
-  // Césped cortado del aeródromo, en franjas
-  float franja = .5 + .5 * smoothstep(-.15, .15, sin(p.x * .131));
-  c = mix(c, mix(lin(104., 112., 54.), lin(118., 124., 62.), franja) * mix(vec3(1.), vec3(1.28, 1.08, .92), smoothstep(.45, .7, n2.g * .5 + n3.r * .5)) * (.62 + .5 * g + .26 * (g2 - .5) + .3 * (n3.r - .5)), vPista);
+  #ifdef CERCA
+    // Césped cortado del aeródromo, en franjas, con huellas y calvas
+    float fr = .5 + .5 * smoothstep(-.15, .15, sin(p.x * .131)); vec4 q4 = texture2D(tPiso, p.yx / 5.3); float hoja = mix(.5, q4.b * .6 + q1.b * .4, k1);
+    vec3 ces = mix(lin(110., 118., 56.), lin(128., 132., 66.), fr); ces = mix(ces, lin(158., 142., 88.), smoothstep(.44, .72, n2.g * .4 + n3.r * .6) * .75); ces = mix(ces, tierra, smoothstep(.70, .82, n3.b) * .6);
+    c = mix(c, ces * (.45 + 1.1 * hoja) * (.80 + .4 * n3.g), vPista); gInc = mix(gInc, -vec3(q4.r - .5, 0., q4.g - .5) * k1, vPista);
+  #endif
+  c *= 1. - uMojado * .34;
+  float blanco = uNevado * smoothstep(.16, .50, vNor.y - .45 + (n3.r - .5) * .7 + (n2.g - .5) * .5) * (1. - brote * .45); c = mix(c, vec3(.74, .79, .87) * (.88 + .24 * g), blanco * .96); gInc *= 1. - blanco * .75;
   // Sombras de nubes que pasan
-  float s = texture2D(tRuido, (p + vec2(uTiempo * 7., 0.)) / 11000. + .61).r; mancha = mix(.50, 1., smoothstep(.36, .54, s)); mancha = mix(mancha, 1., vPista * .6);
+  float s = texture2D(tRuido, (p + vec2(uTiempo * 7., 0.)) / 11000. + .61).r; mancha = mix(.50, 1., smoothstep(.36, .54, s)); mancha = mix(mancha, 1., max(vPista * .6, uNublado));
   return c;
 }`;
 
-export function materialSuelo(tMontana, detalleMontana) {
-  const m = new THREE.MeshLambertMaterial({ color: 0xffffff });
+export function materialSuelo(tex, lejos) {
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff }); if (!lejos) m.defines = { ...m.defines, CERCA: 1 };
   return conAire(m, (s) => {
-    s.uniforms.tMontana = { value: tMontana };
+    s.uniforms.tMontana = { value: tex.montana }; s.uniforms.tPiso = { value: tex.piso };
     s.vertexShader = 'varying vec3 vPos; varying vec3 vNor; attribute float pista; varying float vPista;\n' + s.vertexShader
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n vPos = (modelMatrix * vec4(position, 1.)).xyz; vNor = normal; vPista = pista;
         { vec2 dc = vPos.xz - cameraPosition.xz; transformed.y -= dot(dc, dc) / 12742000.; }`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uTiempo; float gMancha = 1.;\n${GLSL_SUELO}`)
+      .replace('#include <common>', `#include <common>\nuniform float uTiempo, uNublado; float gMancha = 1.;\n${GLSL_SUELO}`)
       .replace('#include <map_fragment>', 'diffuseColor.rgb = colorSuelo(gMancha);')
-      .replace('#include <normal_fragment_maps>', detalleMontana ? `{ vec3 nm = texture2D(tMontana, vPos.xz / 2600.).xyz * 2. - 1.; vec3 nb = texture2D(tMontana, vPos.zx / 690.).xyz * 2. - 1.;
-          float k = smoothstep(40., 600., vPos.y); normal = normalize(normal + (viewMatrix * vec4(vec3(nm.x + nb.x * .7, 0., -(nm.y + nb.y * .7)) * .75 * k, 0.)).xyz); }` : '')
+      .replace('#include <normal_fragment_maps>', lejos ? `{ vec3 nm = texture2D(tMontana, vPos.xz / 2600.).xyz * 2. - 1.; vec3 nb = texture2D(tMontana, vPos.zx / 690.).xyz * 2. - 1.;
+          float k = smoothstep(40., 600., vPos.y); normal = normalize(normal + (viewMatrix * vec4(vec3(nm.x + nb.x * .7, 0., -(nm.y + nb.y * .7)) * .75 * k, 0.)).xyz); }` : 'normal = normalize(normal + (viewMatrix * vec4(gInc, 0.)).xyz);')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= gMancha;');
   });
 }
@@ -68,7 +88,7 @@ export function materialSuelo(tMontana, detalleMontana) {
 export class Terreno {
   constructor(escena, tex, calidad, renderer) {
     this.grupo = new THREE.Group(); escena.add(this.grupo); this.tex = tex;
-    this.matCerca = materialSuelo(tex.montana, false); this.matLejos = materialSuelo(tex.montana, true);
+    this.matCerca = materialSuelo(tex, false); this.matLejos = materialSuelo(tex, true);
     this.bandas = BANDAS.map((b, i) => ({ ...b, baldosas: new Map(), libres: [], mat: i < 1 ? this.matCerca : this.matLejos, zs: this.filas(b) }));
     this.cola = []; this.calidad = calidad;
     this.arboles = new Bosque(this.grupo, tex, calidad, renderer); this.pasto = new Pastizal(this.grupo, tex, calidad);
@@ -91,7 +111,7 @@ export class Terreno {
           vec3 rel = vP - cameraPosition; float dist = length(rel); vec3 d = rel / dist; float t = uTiempo;
           vec2 a = texture2D(tAgua, vP.xz / 61. + vec2(t * .013, t * .006)).xy - .5, b = texture2D(tAgua, vP.zx / 17. - vec2(t * .021, t * .017)).xy - .5, e = texture2D(tAgua, vP.xz / 410. + t * .002).xy - .5;
           float racha = smoothstep(.35, .65, texture2D(tRuido, vP.xz / 2600. + t * .0015).r);
-          vec2 o = (a * exp(-dist / 1500.) + b * exp(-dist / 260.) + e * (.25 + .85 * exp(-dist / 2600.))) * mix(.22, .62, racha) * clamp(-d.y * 5. + .06, .10, 1.);
+          t = uTiempo; vec2 o = (a * exp(-dist / 1500.) + b * exp(-dist / 260.) + e * (.25 + .85 * exp(-dist / 2600.))) * mix(.22, .62, racha) * clamp(-d.y * 5. + .06, .10, 1.);
           vec3 n = normalize(vec3(o.x, 1., o.y)); vec3 r = reflect(d, n); r.y = abs(r.y) + .002 + .05 * smoothstep(600., 6000., dist) * racha;
           float f = .02 + .98 * pow(1. - max(dot(-d, n), 0.), 5.); f = min(f, .92);
           vec3 refl = colorCielo(normalize(r));

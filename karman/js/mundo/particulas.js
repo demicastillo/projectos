@@ -5,6 +5,7 @@ import { U } from './cielo.js';
 const TIPOS = { // color, opacidad, tamaño inicial y crecimiento, vida, frenado con el aire, subida, brillo propio
   goma: { c: [.62, .63, .66], a: .55, s: .5, k: 3.2, v: 1.5, f: 2.2, y: .5, e: 0 }, polvo: { c: [.55, .45, .32], a: .42, s: .7, k: 3.6, v: 1.7, f: 1.8, y: .5, e: 0 },
   escape: { c: [.24, .24, .26], a: .20, s: .22, k: 1.6, v: .8, f: 1.5, y: .6, e: 0 }, negro: { c: [.035, .034, .036], a: .75, s: 1.6, k: 4.2, v: 6, f: .8, y: 3.2, e: 0 }, gris: { c: [.4, .4, .42], a: .5, s: 1.5, k: 5, v: 5, f: .9, y: 1.6, e: 0 },
+  chimenea: { c: [.62, .62, .64], a: .34, s: .5, k: 4.5, v: 7, f: .5, y: 1.5, e: 0 },
   fuego: { c: [2.3, .72, .10], a: .8, s: 1.2, k: 2.4, v: .75, f: 1.4, y: 4, e: 1 }, chispa: { c: [6, 3, .8], a: 1, s: .09, k: -.05, v: .7, f: .4, y: -9.8, e: 1 },
   agua: { c: [.85, .9, .95], a: .6, s: .8, k: 3, v: 1.8, f: .7, y: -7, e: 0 }, tierra: { c: [.16, .12, .08], a: .85, s: .5, k: 1.2, v: 1.9, f: .3, y: -9.8, e: 0 },
 };
@@ -63,4 +64,30 @@ export class Estela {
     this.g.setDrawRange(0, (m - 1) * 6); this.g.attributes.position.needsUpdate = this.g.attributes.a.needsUpdate = true;
   }
   limpiar() { this.p = []; this.o.visible = false; }
+}
+
+// Lluvia y nieve: una caja de gotas que acompaña a la cámara. El trazo se inclina con la velocidad a la que las cruzás.
+export class Precipitacion {
+  constructor(escena, max = 1100) {
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const a = new Float32Array(max * 4); for (let i = 0; i < a.length; i++) a[i] = Math.random(); g.setAttribute('s', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = max; this.d = new THREE.Vector3();
+    this.u = { uD: { value: this.d }, uV: { value: new THREE.Vector3() }, uCaja: { value: new THREE.Vector3(70, 40, 46) }, uNieve: { value: 0 }, uTiempo: U.uTiempo, uAmb: { value: new THREE.Vector3() }, uCentro: { value: new THREE.Vector3() } };
+    this.o = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: this.u,
+      vertexShader: `attribute vec4 s; uniform vec3 uD, uV, uCaja, uCentro; uniform float uNieve, uTiempo; varying vec2 v; varying float vA;
+        void main(){ vec3 p = fract(s.xyz + uD / uCaja) - .5; p *= uCaja; p.x += uNieve * sin(uTiempo * 1.3 + s.w * 40.) * .6; p += uCentro; vec4 a = viewMatrix * vec4(p, 1.); vec4 b = viewMatrix * vec4(p - uV * mix(.030, .012, uNieve), 1.);
+          vec2 d = b.xy - a.xy; float l = max(length(d), .001); vec2 t = d / l, n = vec2(-t.y, t.x); float an = mix(.0011 + .0005 * s.w, .0030 + .0034 * s.w, uNieve) * max(-a.z, 5.); l = max(l, an); a.xy += n * position.x * an + t * (position.y - uNieve * .5) * l; v = vec2(position.x + .5, position.y);
+          vA = smoothstep(3., 9., -a.z) * mix(.30, .85, uNieve) * (.4 + .6 * s.w) * (1. - smoothstep(.40, .5, abs(fract(s.x + uD.x / uCaja.x) - .5))); gl_Position = projectionMatrix * a; }`,
+      fragmentShader: `uniform vec3 uAmb; uniform float uNieve; varying vec2 v; varying float vA; void main(){ float k = smoothstep(.5, .1, abs(v.x - .5)) * smoothstep(0., .15, v.y) * smoothstep(1., .85, v.y); gl_FragColor = vec4(uAmb * mix(1.5, 1.7, uNieve), k * vA);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` })); this.o.frustumCulled = false; this.o.renderOrder = 7; this.o.visible = false; escena.add(this.o);
+  }
+  // cae: 0 nada, 1 agua, 2 nieve. Arriba de la capa no cae nada.
+  actualizar(dt, cae, cam, d, vx, vy, viento, amb) {
+    const alto = cam.position.y > 1800; this.o.visible = !!cae && !alto; if (!this.o.visible) return; const n = cae === 2, u = this.u; u.uNieve.value = n ? 1 : 0; const vv = viento * 1.1, caida = n ? -1.6 : -8.5; this.d.x += vv * dt; this.d.y += caida * dt; const k = Math.max(1, d / 26); u.uCaja.value.set(70 * k, 40 * k, 46 * k);
+    const C = u.uCaja.value, e = cam.matrixWorld.elements; u.uCentro.value.set(cam.position.x - e[8] * C.z * .45, cam.position.y - e[9] * C.z * .45, cam.position.z - e[10] * C.z * .45);
+    // la caja va con la cámara, las gotas no: se resta lo que avanzó la cámara
+    if (this.cx !== undefined) { this.d.x -= cam.position.x - this.cx; this.d.y -= cam.position.y - this.cy; } this.cx = cam.position.x; this.cy = cam.position.y; for (const i of ['x', 'y']) this.d[i] %= C[i] * 1000;
+    u.uV.value.set(vv - vx, caida - vy, 0); u.uAmb.value.set(...amb);
+  }
 }

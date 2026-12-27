@@ -48,12 +48,15 @@ export function altura(x, z, detalle = 7) {
 }
 export const suelo = (x) => { const p = cercaPista(x); return p >= 0.9999 ? 0 : altura(x, 0, 5); };
 
-const ASFALTO = { friccion: 1, rodadura: 0.018, rugosidad: 0, agua: false, tipo: 'asfalto' }, PASTO_CORTO = { friccion: 0.72, rodadura: 0.045, rugosidad: 0.012, agua: false, tipo: 'pasto' };
-const CAMPO = { friccion: 0.6, rodadura: 0.085, rugosidad: 0.05, agua: false, tipo: 'campo' }, LAGO = { friccion: 0.3, rodadura: 0.5, rugosidad: 0, agua: true, tipo: 'agua' };
+// Con agua las gomas agarran un poco más de la mitad que en seco; con nieve apretada, un tercio.
+const agarre = (o, mojado, nieve, r = 0) => [o, { ...o, friccion: o.friccion * mojado }, { ...o, friccion: o.friccion * nieve, rodadura: o.rodadura + r, tipo: 'nieve' }];
+const ASFALTO = agarre({ friccion: 1, rodadura: 0.018, rugosidad: 0, agua: false, tipo: 'asfalto' }, 0.6, 0.35, 0.02), PASTO_CORTO = agarre({ friccion: 0.72, rodadura: 0.045, rugosidad: 0.012, agua: false, tipo: 'pasto' }, 0.62, 0.42, 0.02);
+const CAMPO = agarre({ friccion: 0.6, rodadura: 0.085, rugosidad: 0.05, agua: false, tipo: 'campo' }, 0.65, 0.5, 0.02), LAGO = { friccion: 0.3, rodadura: 0.5, rugosidad: 0, agua: true, tipo: 'agua' };
+let estado = 0; export const ponerPiso = (t) => { estado = t?.nevado ? 2 : t?.mojado ? 1 : 0; }; // 0 seco, 1 mojado, 2 nevado
 export function superficie(x) {
-  for (const p of PISTAS) if (x > p.x0 - 60 && x < p.x1 + 60) return p.tipo === 'asfalto' ? ASFALTO : PASTO_CORTO;
-  if (cercaPista(x) > 0.99) return PASTO_CORTO;
-  return altura(x, 0, 5) < AGUA ? LAGO : CAMPO;
+  for (const p of PISTAS) if (x > p.x0 - 60 && x < p.x1 + 60) return (p.tipo === 'asfalto' ? ASFALTO : PASTO_CORTO)[estado];
+  if (cercaPista(x) > 0.99) return PASTO_CORTO[estado];
+  return altura(x, 0, 5) < AGUA ? LAGO : CAMPO[estado];
 }
 // Para la física: el agua también es "piso" (se choca contra ella)
 export const pisoFisico = (x) => Math.max(suelo(x), AGUA);

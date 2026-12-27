@@ -10,15 +10,17 @@ export const U = {
   tCielo: { value: null }, uSol: { value: new THREE.Vector3(0, 1, 0) }, uColSol: { value: new THREE.Color() },
   uBruma: { value: 4.5e-6 }, uTiempo: { value: 0 }, tRuido: { value: null }, tGrano: { value: null },
   uSoplo: { value: -5 }, uMojado: { value: 0 }, uNevado: { value: 0 }, uNublado: { value: 0 }, // tiempo: viento, piso mojado, nieve, cielo cubierto
+  uGris: { value: new THREE.Vector3(1, 1, 1) }, uNoche: { value: 0 },
 };
 
 export const GLSL_AIRE = /* glsl */`
-uniform sampler2D tCielo; uniform vec3 uSol; uniform float uBruma;
+uniform sampler2D tCielo; uniform vec3 uSol, uGris; uniform float uBruma, uNublado;
 vec3 colorCielo(vec3 d){
   float az = acos(clamp(dot(normalize(d.xz + vec2(1e-5)), normalize(uSol.xz)), -1., 1.)) / 3.14159265;
   float el = asin(clamp(d.y, -1., 1.)) / 1.5707963;
   float v = sign(el) * sqrt(abs(el)) * .5 + .5;
-  return texture2D(tCielo, vec2((az * ${NA - 1}. + .5) / ${NA}., (v * ${NE - 1}. + .5) / ${NE}.)).rgb;
+  vec3 c = texture2D(tCielo, vec2((az * ${NA - 1}. + .5) / ${NA}., (v * ${NE - 1}. + .5) / ${NE}.)).rgb;
+  return mix(c, uGris * (.82 + .30 * clamp(d.y, 0., 1.)), uNublado);
 }
 float columna(float y0, float y1, float H){ float d = y1 - y0; return abs(d) < 1. ? exp(-max(y0,0.) / H) : (exp(-max(y0,0.) / H) - exp(-max(y1,0.) / H)) * H / d; }
 // rel: del ojo al punto. Devuelve transmitancia y luz agregada por el aire.
@@ -44,11 +46,23 @@ export function conAire(mat, cambio) {
   return mat;
 }
 
-export const HORAS = {
+export const HORAS = { // el: altura del sol en grados. De noche, la que alumbra es la luna.
+  amanecer: { nombre: 'Amanecer', el: 4.5, az: [0.84, 0.54], exposicion: 1.05 },
   manana: { nombre: 'Mañana', el: 34, az: [-0.72, 0.62], exposicion: 0.62 },
   tarde: { nombre: 'Tarde', el: 17, az: [-0.86, 0.50], exposicion: 0.74 },
   ocaso: { nombre: 'Atardecer', el: 3.6, az: [0.80, -0.60], exposicion: 1.15 },
+  noche: { nombre: 'Noche', el: 30, az: [-0.62, 0.42], exposicion: 0.95, noche: 1 },
 };
+const UNO = [1, 1, 1], LUNA = [0.055, 0.082, 0.135]; // cuánto queda de cada color a la luz de la luna
+
+// Tiempo: cuánto tapa la nube, cuánta bruma hay abajo, cómo queda el piso
+export const TIEMPOS = {
+  despejado: { nombre: 'Despejado', cubierto: 0, bruma: 4.5e-6, mojado: 0, nevado: 0, cae: 0 },
+  nublado: { nombre: 'Nublado', cubierto: 0.82, bruma: 2.2e-5, mojado: 0, nevado: 0, cae: 0 },
+  lluvia: { nombre: 'Lluvia', cubierto: 1, bruma: 1.7e-4, mojado: 1, nevado: 0, cae: 1 },
+  nieve: { nombre: 'Nieve', cubierto: 1, bruma: 2.6e-4, mojado: 0.2, nevado: 1, cae: 2 },
+};
+const BRUMA_LIMPIA = 4.5e-6, TECHO = [1700, 2400]; // entre estas alturas se atraviesa la capa
 
 export class Cielo {
   constructor(renderer, escena) {
@@ -63,7 +77,7 @@ export class Cielo {
       depthWrite: false, depthTest: true, uniforms: { ...U, uInv: { value: new THREE.Matrix4() } },
       vertexShader: `uniform mat4 uInv; varying vec3 vD; void main(){ gl_Position = vec4(position.xy, .999999, 1.); vec4 p = uInv * vec4(position.xy, 1., 1.); vD = p.xyz / p.w; }`,
       fragmentShader: `${GLSL_AIRE}
-        uniform vec3 uColSol; uniform sampler2D tRuido; uniform float uTiempo; varying vec3 vD;
+        uniform vec3 uColSol; uniform sampler2D tRuido; uniform float uTiempo, uNoche; varying vec3 vD;
         void main(){
           vec3 d = normalize(vD); vec3 c = colorCielo(d);
           float m = dot(d, uSol);
@@ -71,10 +85,20 @@ export class Cielo {
           if (d.y > .01 && cameraPosition.y < 9000.) {
             vec2 p = (cameraPosition.xz + d.xz / (d.y + .02) * (9000. - cameraPosition.y)) / 52000. + vec2(uTiempo * .0002, 0.);
             float n = texture2D(tRuido, p * vec2(.55, 1.5)).r * .65 + texture2D(tRuido, p * vec2(1.9, 5.) + .3).g * .35;
-            float k = smoothstep(.50, .86, n) * smoothstep(.02, .22, d.y) * .55;
+            float k = smoothstep(.50, .86, n) * smoothstep(.02, .22, d.y) * .55 * (1. - uNublado);
             c = mix(c, uColSol * (.055 + .10 * pow(max(m, 0.), 6.)) + c * .9, k);
           }
-          float disco = smoothstep(.99994, .99997, m);
+          // Capa cubierta: panza de nube con relieve
+          if (uNublado > .01 && d.y > .004) {
+            vec2 p = (cameraPosition.xz + d.xz / (d.y + .035) * 1500.) / 9000. + vec2(uTiempo * .0012, 0.);
+            float n = texture2D(tRuido, p * .35).r * .55 + texture2D(tRuido, p * 1.3 + .4).r * .30 + texture2D(tRuido, p * 4.1).b * .15; c *= 1. + (n - .5) * 1.5 * uNublado * smoothstep(.0, .16, d.y);
+          }
+          if (uNoche > 0. && d.y > 0.) { // estrellas, y la Vía Láctea apenas
+            float co = sqrt(max(0., 1. - d.y * d.y)); vec2 e = vec2(atan(d.z, d.x) * 90., asin(d.y) * 90.), ce = floor(e), f = fract(e) - .5; float h = fract(sin(dot(ce, vec2(127.1, 311.7))) * 43758.5453), h2 = fract(h * 91.7); vec2 q = f - (vec2(h2, fract(h * 37.3)) - .5) * .7; q.x *= co;
+            float br = pow(h, 60.) * 7. + step(.80, h) * .12; c += vec3(.8 + .3 * h2, .92, 1.15 - .3 * h2) * br * smoothstep(.13, .0, length(q)) * uNoche * smoothstep(.0, .25, d.y) * (1. - uNublado);
+            float vl = exp(-pow((d.y - .55 - d.x * .55) * 4.5, 2.)); c += vec3(.030, .034, .045) * vl * texture2D(tRuido, d.xy * 1.4).r * uNoche * (1. - uNublado);
+          }
+          float disco = mix(smoothstep(.99994, .99997, m), smoothstep(.99990, .99993, m) * .10, uNoche) * (1. - uNublado);
           c += uColSol * (disco * 60. + .10 * pow(max(m, 0.), 350.) + .018 * pow(max(m, 0.), 28.));
           gl_FragColor = vec4(c, 1.);
           #include <tonemapping_fragment>
@@ -91,18 +115,19 @@ export class Cielo {
     escena.add(this.malla);
 
     this.luz = new THREE.DirectionalLight(0xffffff, 1); this.luz.castShadow = true;
-    this.luz.shadow.mapSize.set(1024, 1024); this.luz.shadow.normalBias = 0.03; this.luz.shadow.bias = -0.0004;
+    this.luz.shadow.mapSize.set(2048, 2048); this.luz.shadow.normalBias = 0.03; this.luz.shadow.bias = -0.0004;
     Object.assign(this.luz.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 1, far: 420 });
     escena.add(this.luz, this.luz.target);
     this.ambiente = new THREE.HemisphereLight(0xffffff, 0x888888, 1); escena.add(this.ambiente);
     this.pmrem = new THREE.PMREMGenerator(renderer);
   }
 
-  ponerHora(h) {
-    this.hora = h; const e = THREE.MathUtils.degToRad(h.el), n = Math.hypot(...h.az);
+  ponerTiempo(t) { this.tiempo = t; U.uBruma.value = t.bruma; U.uMojado.value = t.mojado; U.uNevado.value = t.nevado; }
+  ponerHora(h, t = this.tiempo || TIEMPOS.despejado) {
+    this.ponerTiempo(t); U.uNoche.value = h.noche ? 1 : 0; this.hora = h; const e = THREE.MathUtils.degToRad(h.el), n = Math.hypot(...h.az);
     U.uSol.value.set((h.az[0] / n) * Math.cos(e), Math.sin(e), (h.az[1] / n) * Math.cos(e));
     this.r.toneMappingExposure = h.exposicion;
-    this.tablaSol(); this.alturaTabla = null; this.pend = null; this.actualizar(100); this.ambientar(100);
+    this.tablaSol(); this.alturaTabla = null; this.pend = null; this.actualizar(100); this.mezclar(100); this.ambientar();
   }
 
   tablaSol() { // transmitancia del sol según altura y ángulo
@@ -113,7 +138,7 @@ export class Cielo {
       if (disc > 0 && b < 0) { o = [1e3, 1e3, 1e3]; } else {
         const L = -b + Math.sqrt(b * b - r * r + RA * RA), n = 40, ds = L / n; let dr = 0, dm = 0, doz = 0;
         for (let k = 0; k < n; k++) { const s = (k + 0.5) * ds, hh = Math.sqrt(r * r + s * s + 2 * r * s * mu) - RT; dr += Math.exp(-hh / HR) * ds; dm += Math.exp(-hh / HM) * ds; doz += Math.max(0, 1 - Math.abs(hh - 25e3) / 15e3) * ds; }
-        o = [0, 1, 2].map((c) => BR[c] * dr + U.uBruma.value * 1.1 * dm + OZ[c] * doz);
+        o = [0, 1, 2].map((c) => BR[c] * dr + BRUMA_LIMPIA * 1.1 * dm + OZ[c] * doz);
       }
       for (let c = 0; c < 3; c++) this.TS[(i * N + j) * 3 + c] = Math.exp(-o[c]);
     }
@@ -135,7 +160,7 @@ export class Cielo {
     this.filas(y, 0, NE); this.cerrar(y); return true;
   }
   filas(y, desde, hasta) {
-    const s = U.uSol.value, sH = Math.hypot(s.x, s.z), t = [0, 0, 0], r0 = RT + y, bm = U.uBruma.value;
+    const s = U.uSol.value, sH = Math.hypot(s.x, s.z), t = [0, 0, 0], r0 = RT + y, bm = BRUMA_LIMPIA;
     for (let j = desde; j < hasta; j++) {
       const q = (j / (NE - 1)) * 2 - 1, el = Math.sign(q) * q * q * Math.PI / 2, se = Math.sin(el), ce = Math.cos(el);
       const b = r0 * se, dSuelo = b * b - r0 * r0 + RT * RT;
@@ -157,27 +182,32 @@ export class Cielo {
           }
           or += er * 0.5; om += em * 0.5;
         }
-        const o = (j * NA + i) * 4; this.datos[o] = R; this.datos[o + 1] = G; this.datos[o + 2] = B;
+        const o = (j * NA + i) * 4; const N = this.hora.noche ? LUNA : UNO; this.datos[o] = R * N[0]; this.datos[o + 1] = G * N[1]; this.datos[o + 2] = B * N[2];
       }
     }
   }
   cerrar(y) {
     const t = [0, 0, 0], s = U.uSol.value, F = THREE.DataUtils.toHalfFloat; for (let i = 0; i < this.datos.length; i++) this.media[i] = i % 4 === 3 ? 15360 : F(Math.min(60000, this.datos[i]));
     this.tex.needsUpdate = true;
-    // Color del sol y del ambiente
-    this.solEn(y, s.y, t); U.uColSol.value.setRGB(t[0] * ES, t[1] * ES, t[2] * ES);
-    const m = Math.max(...t, 1e-4); this.luz.color.setRGB(t[0] / m, t[1] / m, t[2] / m); this.luz.intensity = m * ES * 0.22;
+    // Color del sol y del ambiente con cielo limpio; las nubes se mezclan después
+    this.solEn(y, s.y, t); const N = this.hora.noche ? LUNA : UNO; this.sol0 = t.map((v, c) => v * ES * N[c]);
     let a = [0, 0, 0], w = 0;
     for (let j = NE >> 1; j < NE; j++) for (let i = 0; i < NA; i++) { const q = (j / (NE - 1)) * 2 - 1, el = q * q * Math.PI / 2, k = Math.sin(el) * Math.cos(el) * q; w += k; for (let c = 0; c < 3; c++) a[c] += this.datos[(j * NA + i) * 4 + c] * k; }
-    a = a.map((v) => v / w); this.colorAmbiente = a;
-    const ma = Math.max(...a); this.ambiente.color.setRGB(a[0] / ma, a[1] / ma, a[2] / ma); this.ambiente.intensity = ma * 1.35;
-    const reb = [0.20, 0.17, 0.11].map((k, c) => k * (a[c] + t[c] * ES * 0.12 * Math.max(0.1, s.y))); this.ambiente.groundColor.setRGB(reb[0] / ma, reb[1] / ma, reb[2] / ma);
+    this.amb0 = a.map((v) => v / w);
+  }
+  // Sol y cielo según cuánta nube hay encima. Al atravesar la capa se despeja.
+  mezclar(y) {
+    const cub = this.tiempo.cubierto * (1 - THREE.MathUtils.smoothstep(y, TECHO[0], TECHO[1])), s = U.uSol.value, S = this.sol0, A = this.amb0; U.uNublado.value = cub;
+    const lum = (A[0] + A[1] + A[2]) / 3 + (S[0] + S[1] + S[2]) / 3 * 0.055 * Math.max(0.12, s.y), g = this.hora.noche ? [0.75, 0.92, 1.2] : [0.95, 1, 1.07], G = g.map((v) => v * lum * 0.92); U.uGris.value.set(...G);
+    const d = 1 - 0.955 * cub, t = S.map((v) => v * d); U.uColSol.value.setRGB(...t); const m = Math.max(...t, 1e-5); this.luz.color.setRGB(t[0] / m, t[1] / m, t[2] / m); const nc = this.hora.noche ? 2.6 : 1; this.luz.intensity = m * 0.22 * nc;
+    const a = A.map((v, c) => v + (G[c] * 0.95 - v) * cub); this.colorAmbiente = a; const ma = Math.max(...a); this.ambiente.color.setRGB(a[0] / ma, a[1] / ma, a[2] / ma); this.ambiente.intensity = ma * 1.35 * nc;
+    const nv = U.uNevado.value, reb = [0.20, 0.17, 0.11].map((k, c) => (k + (0.55 - k) * nv) * (a[c] + t[c] * 0.12 * Math.max(0.1, s.y))); this.ambiente.groundColor.setRGB(reb[0] / ma, reb[1] / ma, reb[2] / ma);
   }
 
   // Reflejos para los metales
   ambientar() {
     const e = new THREE.Scene(), a = this.colorAmbiente, s = U.uSol.value, cs = U.uColSol.value;
-    const suelo = new THREE.Vector3(0.21, 0.19, 0.11).multiply(new THREE.Vector3(a[0] + cs.r * 0.09 * s.y, a[1] + cs.g * 0.09 * s.y, a[2] + cs.b * 0.09 * s.y)).multiplyScalar(1.5);
+    const suelo = new THREE.Vector3(0.21, 0.19, 0.11).lerp(new THREE.Vector3(0.6, 0.62, 0.66), U.uNevado.value).multiply(new THREE.Vector3(a[0] + cs.r * 0.09 * s.y, a[1] + cs.g * 0.09 * s.y, a[2] + cs.b * 0.09 * s.y)).multiplyScalar(1.5);
     const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, toneMapped: false, uniforms: { ...U, uSuelo: { value: suelo } },
       vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `${GLSL_AIRE} uniform vec3 uSuelo; varying vec3 v; void main(){ vec3 d = normalize(v); vec3 c = colorCielo(vec3(d.x, max(d.y, .0) + .01, d.z));

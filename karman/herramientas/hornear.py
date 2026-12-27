@@ -214,86 +214,76 @@ def ruidos():
 def ruido3(sh, celdas, sem):
     r = np.random.default_rng(sem); c = [celdas * s // max(sh) + 2 for s in sh]
     g = r.random([k + 3 for k in c]); return nd.zoom(g, [(s) / (k + 3) * 1.0 for s, k in zip(sh, c)], order=3)[:sh[0], :sh[1], :sh[2]]
-def nube(sem, ancho, alto_rel, W=512, H=256):
-    """Cúmulo por integración de volumen: devuelve luz directa, luz de cielo y opacidad."""
-    nx, ny, nz = 256, 128, 96
+def nube(sem, ancho, alto_rel, W=768, H=384):
+    """Cúmulo por integración de volumen. Devuelve luz desde la izquierda, desde la derecha, desde arriba y opacidad:
+    con esas tres el juego lo puede iluminar a cualquier hora."""
+    nx, ny, nz = 384, 192, 112
     r = np.random.default_rng(sem)
-    x = np.linspace(-1, 1, nx)[:, None, None]; y = np.linspace(0, 1, ny)[None, :, None]; z = np.linspace(-0.75, 0.75, nz)[None, None, :]
-    d = np.full((nx, ny, nz), -1.0)
-    for i in range(34): # bolas de convección sobre una base plana
-        px = np.clip(r.normal(0, ancho * 0.48), -0.72, 0.72); env = max(0.12, 1 - (abs(px) / 0.85)**1.6)
-        ra = r.uniform(0.10, 0.24) * (0.6 + env * 0.6); py = 0.17 + r.random()**1.4 * alto_rel * env; pz = r.normal(0, 0.18)
-        d = np.maximum(d, 1 - np.sqrt((x - px)**2 + ((y - py) * 1.05 * 0.5 * 2)**2 + (z - pz)**2) / ra)
-    s = (nx, ny, nz); k = np.zeros(s); a = 1
-    for o, c in enumerate((10, 20, 42, 84)): v = ruido3(s, c, sem * 10 + o); k += a * (1 - np.abs(v - 0.5) * 2.6); a *= 0.55
-    k = (k - k.mean()) / k.std()
-    d = d * 1.5 + k * 0.20 + 0.10
-    d *= 1; base = np.clip((y - 0.10) / 0.05, 0, 1); d = np.clip(d, 0, 1) * base
-    d = np.clip(d * 2.6, 0, 1).astype(np.float32)
-    borde = np.clip((1 - np.abs(x)) / 0.12, 0, 1) * np.clip((1 - y) / 0.10, 0, 1); d *= borde
-    # Sol desde la izquierda, arriba y del lado de la cámara: sombras acumuladas a lo largo del rayo
-    sol = np.array([-0.62, 0.58, 0.53]); tau = np.zeros(s, np.float32); paso = 5.0
-    dx = np.array([sol[0] * nx / 2, sol[1] * ny * 1.0, sol[2] * nz / 1.5]); dx = dx / np.linalg.norm(dx)
-    for i in range(1, 15): tau += nd.shift(d, -dx * paso * i * 0.9, order=1, mode='constant') * 1.0
-    directa = np.exp(-tau * 0.55) * 0.72 + np.exp(-tau * 0.13) * 0.28
-    arriba = np.cumsum(d[:, ::-1, :], 1)[:, ::-1, :]; cielo = np.exp(-arriba * 0.055) * 0.72 + 0.28 * (0.35 + 0.65 * y)
-    # Integración hacia la cámara (+z)
-    T = np.ones((nx, ny)); C = np.zeros((nx, ny)); A = np.zeros((nx, ny))
+    x = np.linspace(-1, 1, nx, dtype=np.float32)[:, None, None]; y = np.linspace(0, 1, ny, dtype=np.float32)[None, :, None]; z = np.linspace(-0.6, 0.6, nz, dtype=np.float32)[None, None, :]
+    s = (nx, ny, nz); w = [(ruido3(s, c, sem * 31 + c) - .5).astype(np.float32) for c in (6, 7)]; xw = x + w[0] * .16; yw = y + w[1] * .09
+    d = np.full(s, -1.0, np.float32); torres = [(r.uniform(-.62, .62) * ancho, r.uniform(.5, 1)) for _ in range(4)]; bolas = []
+    for i in range(16): # base ancha y pareja
+        px = np.clip(r.normal(0, ancho * .42), -.74, .74); bolas.append((px, .15 + .05 * r.random(), r.normal(0, .16), r.uniform(.13, .22)))
+    for tx, f in torres: # torres que hierven hacia arriba
+        n = 9; cx = tx
+        for i in range(n): u = i / n; cx += r.normal(0, .035); bolas.append((np.clip(cx, -.76, .76), .16 + alto_rel * f * u, r.normal(0, .10), (.19 - .09 * u) * r.uniform(.8, 1.2)))
+    for px, py, pz, ra in list(bolas): # y brotes chicos en la superficie
+        for _ in range(3): v = r.normal(size=3); v[1] = abs(v[1]); v /= np.linalg.norm(v); q = ra * r.uniform(.28, .5); bolas.append((px + v[0] * ra * .5, py + v[1] * ra * .95, pz + v[2] * ra * .5, q))
+    for px, py, pz, ra in bolas:
+        if abs(px) + ra > .93: continue
+        i0, i1 = [int(np.clip((v + 1) / 2 * nx, 0, nx)) for v in (px - ra * 1.6 - .1, px + ra * 1.6 + .1)]
+        d[i0:i1] = np.maximum(d[i0:i1], 1 - np.sqrt((xw[i0:i1] - px)**2 + ((yw[i0:i1] - py))**2 + (z - pz)**2) / ra)
+    k = np.zeros(s, np.float32); a = 1
+    for o, c in enumerate((12, 25, 52, 105)): v = ruido3(s, c, sem * 10 + o).astype(np.float32); k += a * (1 - np.abs(v - .5) * 2.6); a *= .62
+    k = (k - k.mean()) / k.std(); d = d * 1.25 + k * .23 + .02
+    piso = .095 + .03 * w[0][:, :1, :]; d = np.clip(d * 3.2, 0, 1) * np.clip((y - piso) / .07, 0, 1); d *= np.clip((1 - np.abs(x)) / .08, 0, 1) * np.clip((1 - y) / .06, 0, 1)
+    d = d.astype(np.float32); c = d[::2, ::2, ::2]; esc = [nx / 4, ny / 2, nz / 2.4] # a mitad de tamaño para las sombras
+    def sombra(sol):
+        v = np.array(sol) / np.linalg.norm(sol); px = v * np.array(esc) / max(esc); px = px / np.linalg.norm(px); tau = np.zeros(c.shape, np.float32); L = 0
+        for i in range(13): p = 1.4 * 1.22**i; L += p; tau += nd.shift(c, -px * (L - p / 2), order=1, mode='constant', prefilter=False) * p
+        t = nd.zoom(tau, 2, order=1)[:nx, :ny, :nz]; return np.exp(-t * .42) * .66 + np.exp(-t * .09) * .34
+    izq, der = sombra([-.70, .42, .58]), sombra([.70, .42, .58]); arr = np.cumsum(d[:, ::-1, :], 1)[:, ::-1, :]; cielo = np.exp(-arr * .035) * .70 + .30 * (.30 + .70 * y)
+    T = np.ones((nx, ny)); S = [np.zeros((nx, ny)) for _ in range(3)]
     for i in range(nz - 1, -1, -1):
-        al = 1 - np.exp(-d[:, :, i] * 0.34); w = T * al
-        polvo = 1 - np.exp(-tau[:, :, i] * 2.2 - 0.6) # los bordes finos brillan menos de frente
-        C += w * directa[:, :, i] * (0.75 + 0.25 * polvo); A += w * cielo[:, :, i]; T *= 1 - al
-    op = 1 - T; e = np.maximum(op, 1e-3)
-    f = lambda m: nd.zoom(m.T[::-1], (H / ny, W / nx), order=1)
-    return np.stack([f(C / e), f(A / e), np.zeros((H, W)), f(op)], -1)
+        al = 1 - np.exp(-d[:, :, i] * .42); q = T * al
+        for j, m in enumerate((izq, der, cielo)): S[j] += q * m[:, :, i]
+        T *= 1 - al
+    op = 1 - T; e = np.maximum(op, 1e-3); f = lambda m: nd.zoom(m.T[::-1], (H / ny, W / nx), order=1)
+    return np.stack([f(S[0] / e), f(S[1] / e), f(S[2] / e), f(op)], -1)
+def _nube(a): return nube(*a)
 def nubes():
-    A = np.zeros((1024, 1024, 4))
-    conf = [(3, 1.0, 0.42), (8, 0.8, 0.62), (15, 1.15, 0.30), (21, 0.62, 0.70), (34, 1.2, 0.22), (47, 0.9, 0.50), (52, 0.5, 0.40), (66, 1.1, 0.36)]
-    for i, (s, a, h) in enumerate(conf):
-        n = nube(s, a, h); y, x = (i // 2) * 256, (i % 2) * 512; A[y:y + 256, x:x + 512] = n; print('nube', i, n[..., 3].mean().round(2))
-    # Relleno del color fuera de la nube para que no aparezcan bordes oscuros
-    m = A[..., 3] < 0.02
-    for c in (0, 1): v = A[..., c]; v[m] = v[~m].mean()
-    guardar('nubes', A, 86)
+    from multiprocessing import Pool
+    A = np.zeros((1536, 1536, 4))
+    conf = [(3, 1.0, .42), (8, .8, .60), (15, 1.15, .24), (21, .6, .66), (34, 1.2, .16), (47, .95, .50), (52, .45, .34), (66, 1.1, .32)]
+    with Pool(4) as P: L = P.map(_nube, conf)
+    for i, n in enumerate(L): y, x = (i // 2) * 384, (i % 2) * 768; A[y:y + 384, x:x + 768] = n
+    m = A[..., 3] < .02
+    for c in (0, 1, 2): v = A[..., c]; v[m] = v[~m].mean()
+    guardar('nubes', A, 84)
+
+# ------------------------------------------------------------------ piso
+def piso():
+    """16 m de estepa vista de arriba: matas de coirón con su relieve, canto rodado y tierra. RG = inclinación, B = tono, A = cuánta planta hay."""
+    n = 1024; r = np.random.default_rng(77); h = np.zeros((n, n)); tono = np.full((n, n), .42); planta = np.zeros((n, n)); Y, X = np.mgrid[0:n, 0:n]
+    def pegar(cx, cy, ra, f):
+        q = int(ra * 1.3) + 2; ys = np.arange(int(cy) - q, int(cy) + q) ; xs = np.arange(int(cx) - q, int(cx) + q); dy, dx = np.meshgrid(ys - cy, xs - cx, indexing='ij'); f(np.ix_(ys % n, xs % n), dx, dy, np.hypot(dx, dy) / ra)
+    base = fbm(n, 6, 7, 611, .6); fino = norm01(nd.gaussian_filter(r.random((n, n)), .8, mode='wrap')); h += base * 5 + fino * .8; tono += base * .30 + (fino - .5) * .34
+    for _ in range(5200): # piedras
+        ra = 1.2 + 5.5 * r.random()**5; t = r.uniform(.40, .95)
+        def f(ix, dx, dy, d, ra=ra, t=t): m = d < 1; h[ix] = np.where(m, h[ix] + ra * .8 * np.sqrt(np.clip(1 - d * d, 0, 1)), h[ix]); tono[ix] = np.where(m, t * (.75 + .25 * (1 - d)), tono[ix] * np.where(d < 1.25, .8, 1))
+        pegar(r.random() * n, r.random() * n, ra, f)
+    dens = norm01(fbm(n, 4, 4, 91)); k = 0
+    while k < 560: # matas
+        cx, cy = r.random(2) * n
+        if dens[int(cy), int(cx)] < r.random() * .85: continue
+        k += 1; ra = 9 + 30 * r.random()**1.7; fa = r.random() * 6.28; nr = r.integers(17, 41); t = r.uniform(.55, 1)
+        def f(ix, dx, dy, d, ra=ra, fa=fa, nr=nr, t=t):
+            a = np.arctan2(dy, dx); br = .5 + .5 * np.sin(a * nr * 2 + fa + 5 * np.sin(a * 3 + fa) + 3 * np.sin(a * 11 + d * 9) + d * 4); borde = .84 + .07 * np.sin(a * 5 + fa) + .05 * np.sin(a * 13 + fa * 3) + .16 * br; m = np.clip((borde - d) * 4, 0, 1); al = np.sqrt(np.clip(1 - (d / 1.05)**2, 0, 1)) * ra * .75
+            h[ix] = h[ix] * (1 - m) + (al + br * 3.2 * d) * m + h[ix] * m * .3; tono[ix] = tono[ix] * (1 - m) * np.where(d < 1.25, .55 + .45 * np.clip((d - .8) / .45, 0, 1), 1) + m * t * (.42 + .30 * (1 - d) + .42 * br * (.3 + d)); planta[ix] = np.maximum(planta[ix], m)
+        pegar(cx, cy, ra, f)
+    nm = normales(h, .34); guardar('piso', np.stack([nm[..., 0], nm[..., 1], np.clip(tono, 0, 1), .25 + .75 * planta], -1), 90)
 
 # ------------------------------------------------------------------ árboles
-def arbol(tipo, sem, n=512):
-    r = np.random.default_rng(sem); rgb = np.zeros((n, n, 3)); alfa = np.zeros((n, n)); prof = np.full((n, n), -9.0)
-    im = Image.new('RGBA', (n, n)); D = ImageDraw.Draw(im); sol = np.array([-0.62, 0.55, 0.56])
-    def hoja(x, y, nrm, col, a, tam, ang):
-        l = max(0, float(nrm @ sol)); v = 0.36 + 0.75 * l; j = r.normal(1, 0.10); c = tuple(int(np.clip(k * v * j, 0, 1) * 255) for k in col)
-        px, py = n / 2 + x * n * 0.48, n * 0.985 - y * n * 0.96; dx, dy = math.cos(ang) * tam, math.sin(ang) * tam
-        D.polygon([(px - dx, py - dy), (px + dy * .42, py - dx * .42), (px + dx, py + dy), (px - dy * .42, py + dx * .42)], fill=c + (255,))
-    if tipo == 'cipres': # conífera andina: conos de ramas en capas
-        D.rectangle([n/2 - 5, n * .80, n/2 + 5, n * .99], fill=(70, 52, 40, 255)); hojas = []
-        for i in range(5200):
-            y = 0.06 + 0.93 * (1 - math.sqrt(r.random())); an = r.random() * 6.283; piso = 0.62 + 0.38 * ((y * 15 + 0.3 * math.sin(an * 3)) % 1.0)
-            R = (1 - y)**0.85 * 0.40 * piso * (0.25 + 0.75 * math.sqrt(r.random())); hojas.append((math.sin(an) * R, y - R * 0.25, math.cos(an), R, an))
-        hojas.sort(key=lambda h: h[2] * h[3])
-        for x, y, z, R, an in hojas:
-            nr = np.array([math.sin(an) * .8, 0.45, z * .8]); nr /= np.linalg.norm(nr); hoja(x, y, nr * (0.35 + 0.65 * min(1, R / ((1 - y) * 0.34 + .02))), (0.17, 0.27, 0.13), 1, r.uniform(4, 9), math.atan2(0.5, math.sin(an)) + r.normal(0, .3))
-    else: # lenga: copa redondeada en nubes de follaje
-        otono = tipo == 'lenga-otono'
-        base = (0.46, 0.20, 0.07) if otono else (0.26, 0.33, 0.12)
-        for k in range(7):
-            x1 = r.normal(0, 0.16); y1 = r.uniform(0.35, 0.7); D.line([(n/2 + r.normal(0, 3), n * .985), (n/2 + x1 * 60, n * .72), (n/2 + x1 * n * .48, n * .985 - y1 * n * .96)], fill=(96, 84, 72, 255), width=int(r.uniform(3, 9)))
-        bolas = [(r.normal(0, 0.24), r.uniform(0.40, 0.84), r.normal(0, 0.22), r.uniform(0.13, 0.23)) for _ in range(20)]; hojas = []
-        for bx, by, bz, br in bolas:
-            for _ in range(330):
-                v = r.normal(size=3); v /= np.linalg.norm(v); q = br * (0.75 + 0.3 * r.random()); hojas.append((bx + v[0] * q, by + v[1] * q * 0.8, bz + v[2] * q, v))
-        hojas.sort(key=lambda h: h[2])
-        for x, y, z, v in hojas:
-            nr = v * 0.75 + np.array([x, y - 0.55, z]) * 0.9; nr /= max(1e-6, np.linalg.norm(nr)); t = r.random(); c = [k * (0.85 + 0.35 * t) for k in base]
-            hoja(np.clip(x, -.97, .97), y, nr * (0.75 + 0.35 * (y - 0.4)), c, 1, r.uniform(3.5, 7), r.random() * 3.14)
-    return np.asarray(im, float) / 255
-def arboles():
-    t = [arbol('cipres', 1), arbol('lenga', 2), arbol('lenga-otono', 3), arbol('cipres', 9)]
-    t = [np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((256, 256), Image.LANCZOS), float) / 255 for a in t]
-    A = np.concatenate(t, 1)
-    a = A[..., 3:]; suave = nd.gaussian_filter(A[..., :3] * a, (6, 6, 0)) / np.maximum(nd.gaussian_filter(a, (6, 6, 0)), 1e-3)
-    A[..., :3] = np.where(a > 0.5, A[..., :3], suave); guardar('arboles', A, 88)
-
-# ------------------------------------------------------------------ follaje para los árboles modelados y matas del piso
 def _celda(n, dibujar, sem):
     r = np.random.default_rng(sem); S = 3; im = Image.new('RGBA', (n * S, n * S), (0, 0, 0, 0)); dibujar(ImageDraw.Draw(im), n * S, r)
     return np.asarray(im.resize((n, n), Image.LANCZOS), float) / 255
@@ -353,5 +343,5 @@ def humo():
     guardar('humo', A, 88)
 
 if __name__ == '__main__':
-    os.makedirs(SALIDA, exist_ok=True); que = sys.argv[1:] or ['avion', 'ruido', 'nubes', 'follaje', 'humo']
-    for q in que: {'avion': avion, 'ruido': ruidos, 'nubes': nubes, 'arboles': arboles, 'follaje': follaje, 'humo': humo}[q]()
+    os.makedirs(SALIDA, exist_ok=True); que = sys.argv[1:] or ['avion', 'ruido', 'nubes', 'follaje', 'humo', 'piso']
+    for q in que: {'avion': avion, 'ruido': ruidos, 'nubes': nubes, 'follaje': follaje, 'humo': humo, 'piso': piso}[q]()
