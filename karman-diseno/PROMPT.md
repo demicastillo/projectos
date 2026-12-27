@@ -30,6 +30,10 @@ Yo elijo nombre, si soy hijo o hija, campera, casco, parche, dibujo en la trompa
 - **La libreta.** Es el progreso: sellos, fotos sacadas con el motor del juego, páginas recuperadas, anotaciones de Aníbal sobre cómo volé.
 - **Un mundo que responde.** El pueblo y el aeródromo cambian según lo que hago: se arregla el hangar, aparece gente, la radio habla de mí.
 
+## La historia se juega distinto
+
+El modo historia puede tener mecánicas, escenas y formas de controlar que no existan en el resto del juego: cosas en tierra, con las manos, de oído, o fuera del avión. Cada capítulo tiene al menos una, pensada para ese momento, que se entiende sola y no se repite. Tienen que estar tan bien hechas como el vuelo. Están en el archivo secreto, y tenés libertad creativa total para mejorarlas o inventar otras.
+
 ## Una misión
 
 Pedido por radio, parte del tiempo, preparar (combustible, carga, armas), revisar, volar de 3 a 6 minutos, anotación en la libreta, taller. Siempre con al menos una decisión con costo: más combustible o despegue más corto, por arriba de la tormenta o por abajo, reparar o ahorrar.
