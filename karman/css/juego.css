@@ -1,0 +1,110 @@
+/* Los colores salen de la cabina: verde de interior de avión, esfera negra mate, crema de aguja y el rojo del Pampero. */
+@font-face{font-family:B612;src:url(../recursos/fuentes/b612-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:B612;src:url(../recursos/fuentes/b612-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Sofia;src:url(../recursos/fuentes/sofia-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Sofia;src:url(../recursos/fuentes/sofia-800.woff2) format("woff2");font-weight:800;font-display:swap}
+:root{color-scheme:dark;--esfera:#121817;--crema:#f1e9d3;--verde:#6b7640;--verde-claro:#a3ad68;--rojo:#cf2e1b;--ambar:#f0b23a;--u:1px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#101617;overscroll-behavior:none}
+body{position:fixed;inset:0;color:var(--crema);font:14px/1.35 B612,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:none}
+:focus-visible{outline:2px solid var(--ambar);outline-offset:2px}
+#juego{position:absolute;left:0;top:0;overflow:hidden;transform-origin:0 0;background:#8fb0c6}
+#mundo{position:absolute;inset:0;width:100%;height:100%;display:block}
+#vision{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 8%,#000 70%)}
+#vision.rojo{background:radial-gradient(ellipse at center,#a0100a55 0,#7c0a06 75%)}
+
+/* Tablero */
+#tablero{position:absolute;inset:0}
+#franja{position:absolute;top:6px;left:50%;width:min(320px,42%);margin-left:max(-160px,-21%);text-align:center;pointer-events:none}
+#perfil{width:100%;height:52px;display:block;background:#121817b8;border-radius:4px}
+#aviso{display:block;width:fit-content;margin:6px auto 0;padding:5px 12px 6px;font:600 19px/1.12 Sofia,sans-serif;background:var(--crema);color:#1b1f1a;border-radius:3px;max-width:100%;text-wrap:balance}
+#aviso:empty{display:none}
+#alertas{position:absolute;left:12px;top:10px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;pointer-events:none}
+#alertas b{font:800 18px/1 Sofia,sans-serif;padding:5px 9px;border-radius:3px;background:var(--ambar);color:#201a08}
+#alertas b.grave{background:var(--rojo);color:#fff}
+#arriba{position:absolute;right:10px;top:8px;display:flex;gap:8px}
+#arriba button{width:46px;height:44px;border-radius:5px;background:#121817a8}
+#tablero svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#arriba svg{width:24px;height:24px;display:block;margin:auto}
+
+#gases{position:absolute;left:0;bottom:0;width:86px;height:min(260px,70%);touch-action:none}
+#gases .riel{position:absolute;left:36px;top:22px;bottom:52px;width:14px;border-radius:3px;background:#121817cc;overflow:hidden}
+#gases .lleno{position:absolute;left:0;right:0;bottom:0;height:100%;background:var(--crema);transform-origin:bottom;transform:scaleY(0)}
+#gases .extra{position:absolute;left:0;right:0;top:0;height:9%;background:repeating-linear-gradient(-45deg,var(--rojo) 0 4px,#421009 4px 8px)}
+#gases .perilla{position:absolute;left:12px;top:22px;width:62px;height:38px;margin-top:-19px;border-radius:19px;background:#1a1f1c;border:3px solid var(--crema);display:grid;place-items:center;will-change:transform}
+#gases .perilla b{font-size:16px}
+#gases.fuego .perilla{border-color:var(--rojo);background:#4a130b}
+#gases .pie{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;text-shadow:0 1px 3px #000c}
+
+#botones{position:absolute;left:92px;bottom:12px;display:grid;grid-template-columns:62px 62px;gap:7px}
+#botones>button,#b-flaps{height:54px;border-radius:6px;background:color-mix(in srgb,var(--verde) 82%,transparent);position:relative;font:600 14px/1 Sofia,sans-serif;text-align:center;box-shadow:inset 0 -3px 0 #0004}
+#botones>button svg{width:27px;height:27px;display:block;margin:5px auto 2px}
+#botones>button:active,#botones>button.activo{background:var(--crema);color:#1b1f1a}
+#botones>button.sugerido,#b-flaps button.sugerido{animation:late 1s ease-in-out infinite alternate}
+@keyframes late{to{box-shadow:0 0 0 3px var(--ambar)}}
+#botones .luz{position:absolute;right:6px;top:6px;width:9px;height:9px;border-radius:50%;background:#1a1f1c}
+#botones .luz.abajo{background:#8fe36a}.luz.moviendo{background:var(--ambar)!important}.luz.rota{background:var(--rojo)!important}
+#b-flaps{grid-column:1/-1;order:-1;display:grid;grid-template-columns:repeat(3,1fr) ;padding:4px 4px 0;height:52px}
+#b-flaps button{height:31px;font:700 14px B612,sans-serif;border-radius:4px}
+#b-flaps button.activo{background:var(--crema);color:#1b1f1a}
+#b-flaps span{grid-column:1/-1;line-height:13px}
+#botones>button:disabled{opacity:.42}
+
+#relojes{position:absolute;left:calc(50% + 20px);bottom:8px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:5px;pointer-events:none}
+.reloj{position:relative;width:98px;height:98px}
+.reloj.chico{width:80px;height:80px}
+.reloj svg{position:absolute;inset:0;width:100%;height:100%}
+.reloj .aguja{position:absolute;inset:0;will-change:transform}
+.reloj p{position:absolute;left:50%;top:62%;transform:translateX(-50%);padding:1px 5px 2px;border-radius:3px;background:#0b0f0ee6;white-space:nowrap;line-height:1;font-size:17px}
+.reloj output{font-weight:700}.reloj i{font-style:normal;font-size:.58em;color:var(--verde-claro);margin-left:2px}
+.reloj.chico p{font-size:14px}
+
+#palanca{position:absolute;right:0;bottom:0;width:min(27%,230px);height:78%;touch-action:none}
+#palanca .riel{position:absolute;right:46px;top:50%;height:176px;width:14px;margin-top:-88px;border-radius:7px;background:#121817b0}
+#palanca .riel::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:2px;margin-top:-1px;background:var(--crema)}
+#palanca .perilla{position:absolute;right:17px;top:50%;width:72px;height:72px;margin-top:-36px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#4b524a,#171c19 70%);border:3px solid var(--crema);will-change:transform}
+#palanca .perilla::after{content:"";position:absolute;inset:24px;border-radius:50%;background:var(--rojo)}
+#palanca .punta{position:absolute;right:0;width:106px;text-align:center;font:600 15px/1 Sofia,sans-serif;text-shadow:0 1px 3px #000d}
+#palanca .alta{top:calc(50% - 124px)}#palanca .baja{top:calc(50% + 109px)}
+#medidor{position:absolute;right:112px;top:10px;font-size:12px;background:#121817a8;padding:4px 7px;border-radius:3px;white-space:pre;text-align:right}
+
+/* Menú: el avión en la pista es la imagen; los mandos van en los costados */
+#menu{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:stretch;visibility:hidden}
+#juego[data-pantalla=menu] #menu{visibility:visible}
+h1{font:800 104px/.8 Sofia,sans-serif;letter-spacing:-.01em;color:var(--rojo)}
+#menu .columna{display:flex;flex-direction:column;justify-content:space-between;padding:26px 0 18px 26px;width:min(300px,38%)}
+#menu .ficha{margin:14px 0 auto;align-self:flex-start;padding:4px 9px 5px;border-radius:3px;font:600 17px/1.1 Sofia,sans-serif;background:var(--crema);color:#1b1f1a;white-space:nowrap}
+.acciones{display:flex;flex-direction:column;gap:8px}
+.acciones button{min-height:58px;text-align:left;padding:8px 14px;border-radius:5px;background:#121817d9;display:flex;flex-direction:column;justify-content:center}
+.acciones button strong{font:800 24px/1 Sofia,sans-serif}.acciones button span{font-size:12.5px;margin-top:3px;opacity:.9}
+.acciones button.principal{background:var(--rojo);color:#fff}
+.acciones button:active{transform:translateY(1px)}
+.opciones{align-self:stretch;overflow-y:auto;touch-action:pan-y;width:min(304px,40%);padding:16px 18px;background:#121817e0;display:flex;flex-direction:column;justify-content:space-evenly;gap:8px}
+fieldset{border:0;padding:0;min-width:0}legend{font:600 16px/1 Sofia,sans-serif;color:var(--verde-claro);padding:0 0 5px}
+fieldset>div{display:flex;gap:2px;background:#000a;border-radius:5px;padding:2px}
+fieldset label{flex:1 1 auto;position:relative}fieldset input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+fieldset span{display:block;text-align:center;padding:9px 4px;font-size:12.5px;line-height:1.15;border-radius:4px;white-space:nowrap}
+fieldset input:checked+span{background:var(--crema);color:#1b1f1a;font-weight:700}
+fieldset input:focus-visible+span{outline:2px solid var(--ambar)}
+
+/* Resultado y pausa */
+#cartel{position:absolute;inset:0;display:grid;place-items:center end;background:linear-gradient(90deg,transparent 30%,#0b1010b0)}
+#cartel .hoja{width:min(350px,48%);max-height:100%;overflow:auto;touch-action:pan-y;padding:20px 22px;background:var(--crema);color:#1b1f1a;height:100%;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#cartel h2{font:800 38px/.95 Sofia,sans-serif;text-wrap:balance}
+#cartel p{font-size:14px}
+#cartel dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:13.5px}#cartel dl:empty{display:none}#cartel dd{font-weight:700;text-align:right}
+#cartel .acciones{margin-top:4px}#cartel .acciones button{min-height:46px;color:var(--crema)}#cartel .acciones button strong{font-size:21px}
+
+#carga{position:absolute;inset:0;background:#101617;display:none;flex-direction:column;align-items:flex-start;justify-content:center;gap:16px;padding-left:12%}
+#juego[data-pantalla=carga] #carga{display:flex}
+#carga .barra{width:min(320px,60%);height:6px;background:#2b3330}#carga .barra i{display:block;height:100%;background:var(--crema);transform-origin:left;transform:scaleX(0)}
+
+/* Teléfonos bajitos o angostos */
+.bajo .reloj{width:84px;height:84px}.bajo .reloj.chico{width:68px;height:68px}.bajo .reloj p{font-size:15px}.bajo .reloj.chico p{font-size:12px}
+.bajo h1{font-size:84px}.bajo #menu .columna{padding-top:18px}.bajo .opciones{padding:10px 14px;gap:5px}.bajo fieldset span{padding:7px 3px;font-size:12px}.bajo legend{padding-bottom:3px}
+.bajo #palanca .riel{height:136px;margin-top:-68px}.bajo #palanca .alta{top:calc(50% - 100px)}.bajo #palanca .baja{top:calc(50% + 86px)}.bajo #palanca{height:84%}
+.angosto #botones{grid-template-columns:54px 54px;left:82px}.angosto #botones>button{font-size:13px}.angosto #relojes{left:calc(50% + 24px);gap:2px}
+.angosto .reloj.motor{display:none}
+@media (prefers-reduced-motion:reduce){#botones .sugerido{animation:none;box-shadow:0 0 0 3px var(--ambar)}}
