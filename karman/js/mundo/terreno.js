@@ -44,8 +44,8 @@ vec3 colorSuelo(out float mancha){
     c = mix(coiron, pasto, smoothstep(.40, .62, n2.r * .6 + n1.g * .4)); c = mix(c, tierra, smoothstep(.60, .74, n2.g * .55 + n3.b * .45) * .6); c = mix(c, c * vec3(.62, .74, .60), smoothstep(-3500., -7000., p.y) * .8);
     c *= .62 + .55 * g + .30 * (n3.r - .5);
     // Bosque de lengas y cipreses en las laderas bajas
-    float bosque = smoothstep(.47, .56, n1.b * .35 + n2.r * .40 + n1.r * .25 + .10 * smoothstep(20., 300., y) + .30 * (texture2D(tRuido, p / 340.).g - .5) + .22 * (n3.g - .5) * exp(-dist / 9000.)) * (1. - smoothstep(820., 1120., y + 260. * (n2.r - .5))) * smoothstep(8., 40., y) * (1. - smoothstep(.30, .46, pend)) * smoothstep(1500., 5000., -p.y);
-    float copa = texture2D(tRuido, p / 210.).g; vec3 verde = mix(lin(38., 56., 30.), lin(74., 84., 38.), copa); verde = mix(verde, lin(142., 74., 34.), smoothstep(.60, .74, n2.b) * smoothstep(500., 900., y) * .8);
+    float dens = n1.b * .35 + n2.r * .40 + n1.r * .25 + .10 * smoothstep(20., 300., y) + .30 * (texture2D(tRuido, p / 340.).g - .5) + .22 * (n3.g - .5) * exp(-dist / 9000.); float suelto = texture2D(tRuido, p / 97.).b * .6 + texture2D(tRuido, p / 41.).g * .4; c = mix(c, c * vec3(.66, .80, .62), smoothstep(.34, .52, dens) * .85); float bosque = smoothstep(.44, .60, dens + (suelto - .5) * .34) * (1. - smoothstep(820., 1120., y + 260. * (n2.r - .5))) * smoothstep(8., 40., y) * (1. - smoothstep(.30, .46, pend)) * smoothstep(1500., 5000., -p.y);
+    float copa = texture2D(tRuido, p / 210.).g; vec3 verde = mix(lin(38., 56., 30.), lin(74., 84., 38.), copa); verde = mix(verde, lin(118., 88., 44.), smoothstep(.42, .80, n2.b * .5 + suelto * .5) * smoothstep(420., 950., y) * .6);
     c = mix(c, verde * (.55 + .9 * copa), bosque);
     // Roca, acarreo y nieve
     float veta = texture2D(tRuido, vec2(p.x / 1700. + p.y / 2900., y / 560. + n2.g * .55 + n1.b * .8)).r; vec3 roca = mix(lin(94., 86., 80.), lin(142., 130., 118.), veta) * (.7 + .5 * n3.g);

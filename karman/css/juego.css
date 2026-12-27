@@ -79,7 +79,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-l
 #b-flaps button{height:32px;font:700 14px B612,sans-serif;border-radius:3px}
 #b-flaps button.activo{background:var(--crema);color:var(--tinta)}
 #b-flaps span{grid-column:1/-1;line-height:14px}
-#centro{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;width:max-content;max-width:56%}
+#centro{position:absolute;left:calc(50% + 14px);bottom:6px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;width:max-content;max-width:56%}
 #voz i{margin-right:.45em}
 #voz{font:600 18px/1.15 Sofia,sans-serif;padding:4px 11px 5px;background:#121817d0;border-radius:2px;text-align:center;text-wrap:balance}
 #voz.meca{color:#f3d79a}
