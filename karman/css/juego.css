@@ -45,9 +45,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-l
 #gases i{position:absolute;left:0;right:0}
 #gases .lleno{bottom:0;height:100%;background:var(--crema);transform-origin:bottom;transform:scaleY(0)}
 #gases .extra{top:0;height:9%;background:repeating-linear-gradient(-45deg,var(--rojo) 0 4px,#421009 4px 8px)}
-#gases .perilla{position:absolute;left:0;top:0;width:62px;height:36px;margin-top:-18px;border-radius:18px;background:#1a1f1ce8;border:3px solid var(--crema);display:grid;place-items:center;will-change:transform}
+#gases .perilla{position:absolute;left:0;top:0;width:62px;height:36px;margin-top:-18px;border-radius:18px;background:#1a1f1c;border:3px solid var(--crema);display:grid;place-items:center;will-change:transform}
 #gases .perilla b{font-size:16px}
 #gases.fuego .perilla{border-color:#ff6a48;background:#4a130b}#gases.fuego .lleno{background:#ff7a55}
+#gases .perilla{z-index:1}
 #gases>span{position:absolute;left:0;right:0;top:calc(100% + 3px);text-align:center;font:600 13px/1 Sofia,sans-serif;text-shadow:0 1px 3px #000d}
 #palanca{position:absolute;right:16px;top:58px;bottom:76px;width:84px;max-height:230px;margin:auto 0}
 #palanca .riel{position:absolute;left:35px;top:18px;bottom:18px;width:14px;border-radius:7px;background:#121817b0}
@@ -204,7 +205,7 @@ ol.acta{padding-left:24px;font:400 16px/1.5 Maquina,monospace;color:var(--tinta)
 .pelicula #perfil{visibility:hidden}
 
 #tablero .bodega{position:absolute;left:50%;top:6px;translate:-50% 0;width:min(46%,430px);height:92px;pointer-events:none;filter:drop-shadow(0 3px 6px #0009)}#tablero:has(.bodega) #perfil{visibility:hidden}#tablero:has(.bodega) #aviso{margin-top:58px}
-.torre{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:14px;width:196px;display:grid;grid-template-columns:1fr 1fr;gap:6px}.torre button{min-height:50px;font-size:16px;padding:4px 6px}
+div.torre{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:14px;width:196px;display:grid;grid-template-columns:1fr 1fr;gap:6px}div.torre button{min-height:50px;font-size:16px;padding:4px 6px}
 .callado #aviso,.callado #voz{visibility:hidden}
 .visor{position:absolute;inset:26px 118px;pointer-events:none;border:1px solid #efe6cc66;background:linear-gradient(#efe6cc88,#efe6cc88) 50% 50%/22px 1px no-repeat,linear-gradient(#efe6cc88,#efe6cc88) 50% 50%/1px 22px no-repeat}
 .cuadros{position:absolute;left:0;right:0;bottom:-16px;display:flex;gap:7px;justify-content:center}.cuadros i{width:9px;height:7px;border:1px solid #efe6ccaa}.cuadros i.ya{background:#efe6cc}

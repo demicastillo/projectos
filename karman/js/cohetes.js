@@ -7,6 +7,7 @@ import { suelo } from './mundo/relieve.js';
 import { Lienzo } from './dialogo.js';
 import { h, boton, fila, tabla, lista } from './hoja.js';
 const lim = (v, a, b) => Math.min(b, Math.max(a, v)), suave = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, R = Math.random, PAD = 52000, miles = (v) => Math.round(v).toLocaleString('es-AR'), coma = (v, n = 1) => v.toFixed(n).replace('.', ','), alt = (v) => Math.abs(v) < 9950 ? `${miles(v)} m` : `${coma(v / 1000, v < 99500 ? 1 : 0)} km`, espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const esSonda = (id) => id === 'alfa' || id === 'beta' || id === 'sonda';
 const MARCHAS = [1, 4, 15, 60, 200];
 
 class Vuelo {
@@ -17,11 +18,11 @@ class Vuelo {
     k.cielo(m.hora || 'manana', m.tiempo || 'despejado'); this.sol0 = U.uSol.value.clone(); this.viento = m.viento || 0; this.desfase = 0; this.X = m.x ?? PAD;
     this.izq = h('div', { class: 'cbot izq' }); this.der = h('div', { class: 'cbot der' }); cont.append(this.izq, this.der); this.L.abajo = (p, id) => { if (this.fin_) return; if (p.x < this.w * 0.24 && this.c.etapa?.m) this.dG = { id, y: p.y, v: this.gas }; else if (p.x > this.w * 0.5) this.dP = { id, x: p.x }; }; this.L.mueve = (p, id) => { if (this.dG?.id === id) this.gas = lim(this.dG.v - (p.y - this.dG.y) / (this.h * 0.46), 0, 1); if (this.dP?.id === id) this.palanca = lim((p.x - this.dP.x) / 62, -1, 1); }; this.L.arriba = (_, id) => { if (this.dG?.id === id) this.dG = null; if (this.dP?.id === id) { this.dP = null; this.palanca = 0; } };
     this.tec = (e) => { const s = e.type === 'keydown'; if (e.repeat) return; (this.T ||= new Set())[s ? 'add' : 'delete'](e.code); if (s && e.code === 'Space') { e.preventDefault(); this.motor(); } if (s && e.code === 'KeyX') this.separar(); if (s && e.code === 'KeyC') this.abre(); }; addEventListener('keydown', this.tec); addEventListener('keyup', this.tec);
-    if (m.rampa !== false) { const chico = m.op.id === 'alfa' || m.op.id === 'beta'; this.pad = rampa(1, chico); } this.empezarDeNuevo(); if (this.pad) { const chico = m.op.id === 'alfa' || m.op.id === 'beta'; this.pad = rampa(this.mod.alto, chico); this.pad.position.set(this.X, suelo(this.X), 0); esc.s.add(this.pad); } if (m.op.vuelve) { this.k.esc().cosas.limpiar(); this.blanco = esc.cosas.poner('blanco', this.X, null, 0, { escala: 1 }); }
+    if (m.rampa !== false) { const chico = esSonda(m.op.id); this.pad = rampa(1, chico); } this.empezarDeNuevo(); if (this.pad) { const chico = esSonda(m.op.id); this.pad = rampa(this.mod.alto, chico); this.pad.position.set(this.X, suelo(this.X), 0); esc.s.add(this.pad); } if (m.op.vuelve) { this.k.esc().cosas.limpiar(); this.blanco = esc.cosas.poner('blanco', this.X, null, 0, { escala: 1 }); }
     this.camaraYa = false; for (let i = 0; i < 60 && !this.quietoT; i++) { esc.libre([this.X, suelo(this.X) + 20, 90], [this.X, suelo(this.X) + 20, 0], 36, { x: this.X, y: 0, alto: this.mod.alto }, 0.02, this.viento, 0); if (!esc.terreno.cola.length) break; }
   }
   empezarDeNuevo() {
-    const esc = this.esc, m = this.m; if (this.mod) esc.s.remove(this.mod.raiz); (this.sueltos || []).forEach((s) => esc.s.remove(s.o)); this.sueltos = []; const chico = m.op.id === 'alfa' || m.op.id === 'beta', base = suelo(this.X) + (m.rampa === false ? 0 : chico ? 0.15 : 4.2), op = { ...m.op, piso: base, x: this.X, viento: this.viento };
+    const esc = this.esc, m = this.m; if (this.mod) esc.s.remove(this.mod.raiz); (this.sueltos || []).forEach((s) => esc.s.remove(s.o)); this.sueltos = []; const chico = esSonda(m.op.id), base = suelo(this.X) + (m.rampa === false ? 0 : chico ? 0.15 : 4.2), op = { ...m.op, piso: base, x: this.X, viento: this.viento };
     this.c = new Cohete(op); this.c.viento = this.viento; this.c.piso = base; if (m.pos) { const [px, py, vx, vy, g] = m.pos(this); this.c.reiniciar({ pos: [px, py, vx, vy], apoyado: false }); this.c.giro = g; this.c.piso = base; this.c.derivar(); }
     this.c.op = op; this.mod = armar(op); esc.s.add(this.mod.raiz); this.base = 0; this.gas = m.gas ?? 0; this.palanca = 0; this.marcha = 0; this.fin_ = false; this.t = 0; this.nota = ''; this.tNota = 0; this.guardado = null; this.fotos = []; this.caida = undefined; this.tG = 0; this.E = {}; this.brazos = 0; this.explota = null; m.inicio?.(this); this.guardar(); this.mod.raiz.visible = true;
   }
@@ -66,7 +67,7 @@ class Vuelo {
   sitio() { const c = this.c; return [c.x - this.desfase, c.h]; }
   dibujar(dt, t) {
     const c = this.c, esc = this.esc, m = this.mod, vista = this.w / this.h; if (c.h > 42000) this.desfase = c.x - PAD; else if (c.vv < 0 && !this.fijado && this.desfase) { const ob = this.objetivo; const d = ob !== undefined ? c.x - ob : 0; this.desfase = Math.abs(d) < 14000 ? ob - PAD : c.x - PAD - lim(d / 40, -9000, 9000); this.fijado = true; } if (c.h > 42000) this.fijado = false;
-    const [x, y] = this.sitio(), g = c.giro, st = Math.sin(g), ct = Math.cos(g); if (c.h < 40000) c.piso = suelo(x) + (this.m.rampa === false || Math.abs(x - this.X) > 17 ? 0 : (c.op.id === 'alfa' || c.op.id === 'beta' ? 0.15 : 4.2)); else c.piso = 0;
+    const [x, y] = this.sitio(), g = c.giro, st = Math.sin(g), ct = Math.cos(g); if (c.h < 40000) c.piso = suelo(x) + (this.m.rampa === false || Math.abs(x - this.X) > 17 ? 0 : (esSonda(c.op.id) ? 0.15 : 4.2)); else c.piso = 0;
     U.uGiro.value = this.desfase * 1e-6; const giro = c.ang * suave(30e3, 75e3, c.h), cs = Math.cos(giro), sn = Math.sin(giro), S = this.sol0; U.uSol.value.set(S.x * cs - S.y * sn, S.x * sn + S.y * cs, S.z); const sombra = U.uSol.value.y < 0 && c.r * Math.sqrt(Math.max(0, 1 - U.uSol.value.y ** 2)) < RT;
     const ya = this.mod.et[this.base]?.y ?? this.mod.punta?.position.y ?? 0, alto = this.mod.alto - ya; m.raiz.rotation.z = -g; m.raiz.position.set(x - st * ya, y - ct * ya, 0);
     const F = c.fuego && !this.explota ? c.empuje / (c.etapa.solido ? c.etapa.solido.F : (c.etapa.n || 1) * c.etapa.m.Fv) : 0, ab = 1 - Math.min(1, Math.pow(c.p / 101325, 0.35)), cam = esc.camara.c; { const e = m.et[this.base]; if (e) { const nn = c.unos || e.n, D = e.mot ? e.mot.d * Math.sqrt(nn) * 1.08 : e.d * 1.1; m.llama.o.position.set(0, e.y + (e.mot ? -e.mot.l * 0.06 : 0), 0); m.llama.poner(F, ab, D, dt); m.llama.o.rotation.y = Math.atan2(cam.position.x - x, cam.position.z) * ct; } else m.llama.o.visible = false; }
@@ -132,6 +133,9 @@ export const COHETES = [
   { id: 'coh-ida', titulo: 'Ida y vuelta', d: 'Salir, dar una vuelta al mundo y caer en el mismo salar', escribe: (v) => `a ${coma(v)} km`, dec: [], armar: () => ({ ...ascenso, op: { ...LANZADOR({ carga: 2900, t1: 230, t2: 62 }), punta: 2.4, dCarga: 2.6, conCapsula: true, sPara: 580, etapas: [...LANZADOR({ t1: 230, t2: 62 }).etapas, { ...RETRO }] }, texto: (V) => { if (!V.E.orbita) return subir(V); const c = V.c; if (c.etapas.length > 1) { V.sug = 'sep'; return 'En órbita. Soltá lo que quedó del cohete'; } return vuelta.texto(V); }, inicio: (V) => { V.E.ob = 0; V.falta = undefined; V.cae = null; }, guia2: vuelta.guia, enOrbita: (V) => { V.objetivo = V.X; V.E.ob = 0; V.guardar(); }, cada: (V, dt) => { ascenso.cada(V, dt); if (V.E.orbita && V.c.etapas.length <= 1) vuelta.cada(V, dt); }, alPosar: vuelta.posar }) },
   { id: 'coh-taller', titulo: 'Armá el tuyo', d: 'Motores de verdad, de 1944 a hoy. Ponelo en órbita con la mayor carga', escribe: (v) => `${coma(v)} t en órbita`, taller: true },
 ];
+
+// Un lanzamiento suelto, para la historia
+export const lanzar = (k, m) => { k.son.arrancar(); return k.dia.correr(new Vuelo({ ...k, manual: () => k.med?.manual, esc: k.esc }, m, {})); };
 
 export class Cohetes {
   constructor(k) { this.k = k; this.dec = {}; }
