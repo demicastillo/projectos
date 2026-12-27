@@ -405,7 +405,7 @@ export class Avion {
   frenoEfectivo() {
     let f = this.mando.freno;
     // Ayuda: afloja el freno si la cola se levanta, para no clavar la nariz.
-    if (this.asistido && !this.d.triciclo && Math.abs(this.vx) > 0.15) f *= lim((this.cabeceo - angReposo(this.d) + 0.235) / 0.09, 0.12, 1) * 1.2;
+    if (this.asistido && !this.d.triciclo && Math.abs(this.vx) > 0.15) f *= lim((this.cabeceo - angReposo(this.d) + 0.19) / 0.09, 0.1, 1) * 1.2;
     return f;
   }
 

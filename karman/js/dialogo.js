@@ -2,7 +2,7 @@
 import { h } from './hoja.js';
 export const SALIR = Symbol('salir');
 const $ = (s) => document.querySelector(s), espera = (ms) => new Promise((r) => setTimeout(r, ms));
-export const QUIEN = { torre: 'Lu', meca: 'Aníbal', paso: 'Paso del Viento', nora: 'Nora', genaro: 'Genaro', ledesma: 'Ledesma', sabattini: 'Sabattini', irina: 'Irina', duda: 'Duda', braulio: 'Braulio', ponce: 'Ponce', elena: '', yo: '', voz: '' };
+export const QUIEN = { torre: 'Lu', meca: 'Aníbal', paso: 'Paso del Viento', nora: 'Nora', genaro: 'Genaro', ledesma: 'Ledesma', sabattini: 'Sabattini', irina: 'Irina', duda: 'Duda', braulio: 'Braulio', ponce: 'Ponce', elena: '', yo: '', voz: '', moscu: 'Moscú', tararea: '' };
 
 // Una hoja de dibujo a pantalla entera, con el dedo ya traducido a sus medidas
 export class Lienzo {

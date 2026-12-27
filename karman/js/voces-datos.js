@@ -9,3 +9,11 @@ export const FRASES = {
   meca: { fondo: 'Motor a fondo. Todo.', tira: 'Ahora. Tirá, suave.', guarda: 'Guardá el tren, que frena.', nivela: 'Nivelá. Escuchá cómo se calma.', minimo: 'Motor al mínimo. Dejalo que venga.', flaps: 'Los flaps, de a uno.', frena: 'Frená de a poco.', bueno: 'Bueno. Mañana, otra vez.' },
   mundo: { moscu: 'Говорит Москва.', rio: 'Rádio Nacional do Rio de Janeiro.', roma: 'Qui Roma.' },
 };
+
+// Lo que dicen los de afuera se oye en su idioma y se lee en castellano
+export const SUB = {
+  'Говорит Москва. Работают все радиостанции Советского Союза.': 'Aquí Moscú. Transmiten todas las radios de la Unión Soviética.',
+  'Первый в мире космический корабль «Восток» с человеком на борту.': 'La primera nave espacial del mundo, la Vostok, con un hombre a bordo.',
+  'Пилотом-космонавтом является гражданин Союза, лётчик, майор Гагарин Юрий Алексеевич.': 'La pilotea un ciudadano de la Unión, el aviador mayor Yuri Alekséievich Gagarin.',
+  'Говорит Москва.': 'Aquí Moscú.', 'Rádio Nacional do Rio de Janeiro.': 'Radio Nacional de Río de Janeiro.', 'Qui Roma.': 'Aquí Roma.',
+};

@@ -86,6 +86,8 @@ export const TIEMPOS = {
   despejado: { nombre: 'Despejado', cubierto: 0, bruma: 4.5e-6, mojado: 0, nevado: 0, cae: 0 },
   nublado: { nombre: 'Nublado', cubierto: 0.82, bruma: 2.2e-5, mojado: 0, nevado: 0, cae: 0 },
   lluvia: { nombre: 'Lluvia', cubierto: 1, bruma: 1.7e-4, mojado: 1, nevado: 0, cae: 1 },
+  bruma: { nombre: 'Bruma', cubierto: 0.9, bruma: 3e-4, mojado: 0, nevado: 0, cae: 0 },
+  niebla: { nombre: 'Niebla', cubierto: 1, bruma: 1.1e-3, mojado: 0.6, nevado: 0, cae: 0 },
   nieve: { nombre: 'Nieve', cubierto: 1, bruma: 2.6e-4, mojado: 0.2, nevado: 1, cae: 2 },
 };
 const BRUMA_LIMPIA = 4.5e-6, TECHO = [1700, 2400]; // entre estas alturas se atraviesa la capa
