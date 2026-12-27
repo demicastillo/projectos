@@ -9,8 +9,8 @@ import { suelo } from './mundo/relieve.js';
 import { crearP51 } from './modelos/p51.js';
 import { Camara } from './camara.js';
 
-const ARCHIVOS = { fuselaje: 'p51-fuselaje', fuselajeRM: 'p51-fuselaje-rm', fuselajeN: 'p51-fuselaje-n', ala: 'p51-ala', alaRM: 'p51-ala-rm', alaN: 'p51-ala-n', ruido: 'ruido', grano: 'grano', montana: 'montana-n', agua: 'agua-n', nubes: 'nubes', arboles: 'arboles', humo: 'humo' };
-const REPITE = ['ruido', 'grano', 'montana', 'agua'], COLOR = ['fuselaje', 'ala', 'arboles'];
+const ARCHIVOS = { fuselaje: 'p51-fuselaje', fuselajeRM: 'p51-fuselaje-rm', fuselajeN: 'p51-fuselaje-n', ala: 'p51-ala', alaRM: 'p51-ala-rm', alaN: 'p51-ala-n', ruido: 'ruido', grano: 'grano', montana: 'montana-n', agua: 'agua-n', nubes: 'nubes', follaje: 'follaje', humo: 'humo' };
+const REPITE = ['ruido', 'grano', 'montana', 'agua'], COLOR = ['fuselaje', 'ala', 'follaje'];
 
 export async function cargarTexturas(avance) {
   const l = new THREE.TextureLoader(), T = {}, claves = Object.keys(ARCHIVOS); let n = 0;
@@ -25,7 +25,7 @@ export class Escena {
     r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = calidad.sombras; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
     U.tRuido.value = tex.ruido; U.tGrano.value = tex.grano;
     const s = this.s = new THREE.Scene(); s.fog = new THREE.Fog(0xffffff, 1, 2);
-    this.camara = new Camara(); this.cielo = new Cielo(r, s); this.terreno = new Terreno(s, tex, calidad); this.nubes = new Nubes(s, tex.nubes, calidad.nubes); this.aero = new Aeropuertos(s, tex);
+    this.camara = new Camara(); this.cielo = new Cielo(r, s); this.terreno = new Terreno(s, tex, calidad, r); this.nubes = new Nubes(s, tex.nubes, calidad.nubes); this.aero = new Aeropuertos(s, tex);
     this.part = new Particulas(s, tex.humo, calidad.particulas); this.estelas = [new Estela(s), new Estela(s)];
     this.modelo = crearP51(tex); this.modelo.raiz.traverse((o) => { if (o.material) o.material.fog = false; }); s.add(this.modelo.raiz); this.disco(); this.llamas(tex.humo); this.restos = [];
     this.ponerHora(HORAS.tarde); this.escala = 1; this.q1 = new THREE.Quaternion(); this.q2 = new THREE.Quaternion();
@@ -57,7 +57,7 @@ export class Escena {
   }
 
   dibujar(a, dt, viento, t) {
-    U.uTiempo.value = t % 4000; const m = this.modelo, amb = this.cielo.colorAmbiente, C = this.camara;
+    U.uTiempo.value = t % 4000; U.uSoplo.value = viento; const m = this.modelo, amb = this.cielo.colorAmbiente, C = this.camara;
     C.colocar(a, suelo, false, dt);
     if (this.cielo.actualizar(C.c.position.y)) { /* tabla nueva */ }
     this.ubicar(a); m.raiz.visible = !a.estrellado;
@@ -66,7 +66,7 @@ export class Escena {
     const f = a.kW > 30 ? (0.10 + 0.5 * Math.max(0, a.potencia - 0.5)) * (0.7 + 0.5 * Math.random()) * (this.cielo.hora === HORAS.ocaso ? 1.8 : 0.5) : 0; this.matLlama.color.setRGB(f * 1.0, f * 0.42, f * 0.55);
     this.cielo.seguir(m.raiz.position, a.altura);
     this.estelasAla(a, dt); this.part.actualizar(dt, C.c, amb, viento, suelo); this.moverRestos(dt);
-    this.terreno.actualizar(C.c, C.c.position.y); this.terreno.colorAgua(amb);
+    this.terreno.actualizar(C.c, C.c.position.y); this.terreno.colorAgua(amb); this.terreno.pasto.actualizar(C.c.position.x, a.altura, C.d);
     this.nubes.actualizar(C.c, dt, amb, viento * 1.4); this.aero.actualizar(t, viento, a);
     this.terreno.reflejar(this.r, this.s, C.c.position.x, [this.nubes.malla, this.part.o, m.raiz, this.aero.g, this.estelas[0].o, this.estelas[1].o]);
     this.r.info.reset(); this.r.render(this.s, C.c);

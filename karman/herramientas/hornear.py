@@ -293,6 +293,56 @@ def arboles():
     a = A[..., 3:]; suave = nd.gaussian_filter(A[..., :3] * a, (6, 6, 0)) / np.maximum(nd.gaussian_filter(a, (6, 6, 0)), 1e-3)
     A[..., :3] = np.where(a > 0.5, A[..., :3], suave); guardar('arboles', A, 88)
 
+# ------------------------------------------------------------------ follaje para los árboles modelados y matas del piso
+def _celda(n, dibujar, sem):
+    r = np.random.default_rng(sem); S = 3; im = Image.new('RGBA', (n * S, n * S), (0, 0, 0, 0)); dibujar(ImageDraw.Draw(im), n * S, r)
+    return np.asarray(im.resize((n, n), Image.LANCZOS), float) / 255
+def _relleno(A, k=5):
+    a = A[..., 3:]; suave = A[..., :3] * a; peso = a.copy()
+    for g in (2, 5, 14): suave = suave + nd.gaussian_filter(A[..., :3] * a, (g, g, 0)) * .02; peso = peso + nd.gaussian_filter(a, (g, g, 0)) * .02
+    A[..., :3] = suave / np.maximum(peso, 1e-5); return A
+def _c(col, v): return tuple(int(np.clip(k * v, 0, 1) * 255) for k in col) + (255,)
+def hoja_ovalada(D, x, y, l, an, ang, col):
+    p = [];
+    for t in np.linspace(0, 1, 9): p.append((t, math.sin(math.pi * t**.8) * an))
+    p += [(t, -w) for t, w in reversed(p)]; c, s = math.cos(ang), math.sin(ang)
+    D.polygon([(x + (t * c - w * s) * l, y + (t * s + w * c) * l) for t, w in p], fill=col)
+def rama_hojas(base, largo_hoja, gordo, por_rama, ramas):
+    def f(D, n, r):
+        for k in range(ramas):
+            ang = -math.pi / 2 + (k - (ramas - 1) / 2) * (2.3 / ramas) + r.normal(0, .12); x, y = n * .5, n * .93; L = n * r.uniform(.62, .86); q = []
+            for i in range(24): x += math.cos(ang) * L / 24; y += math.sin(ang) * L / 24; ang += r.normal(0, .055); q.append((x, y, ang))
+            D.line([(n * .5, n * .93)] + [(a, b) for a, b, _ in q], fill=(74, 60, 46, 255), width=max(2, int(n * .006)))
+            for i in range(por_rama):
+                j = int(r.uniform(3, 24)); a, b, an = q[j]; lado = 1 if i % 2 else -1; an2 = an + lado * r.uniform(.5, 1.3); d = r.uniform(0, n * .06); a += math.cos(an2) * d; b += math.sin(an2) * d
+                hoja_ovalada(D, a, b, n * largo_hoja * r.uniform(.7, 1.2), gordo, an2, _c(base, r.uniform(.62, 1.25)))
+    return f
+def fronda_cipres(D, n, r):
+    for k in range(9):
+        ang = -math.pi / 2 + (k - 4) * .21 + r.normal(0, .06); x, y = n * .5, n * .95; L = n * r.uniform(.55, .88); m = 34
+        for i in range(m):
+            x += math.cos(ang) * L / m; y += math.sin(ang) * L / m; ang += r.normal(0, .03); t = i / m
+            for l in (1, -1):
+                a2 = ang + l * .62; w = n * .085 * (1 - t * .7) * r.uniform(.6, 1.1); xx, yy = x, y
+                for z in range(5): nx, ny = xx + math.cos(a2) * w / 5, yy + math.sin(a2) * w / 5; D.line([(xx, yy), (nx, ny)], fill=_c((.27, .37, .20), r.uniform(.6, 1.3)), width=max(2, int(n * .011 * (1 - z * .12)))); xx, yy = nx, ny
+def coiron(D, n, r, col=(.72, .60, .34), alto=.94, cant=260):
+    for i in range(cant):
+        x0 = n * (.5 + r.normal(0, .075)); an = r.normal(0, .46); L = n * alto * r.uniform(.45, 1) * math.cos(an * .8); pts = []
+        for t in np.linspace(0, 1, 8): pts.append((x0 + math.sin(an) * L * t * (.5 + .7 * t), n * .985 - L * t * (1 - .22 * abs(an) * t)))
+        v = r.uniform(.5, 1.25); D.line(pts[:5], fill=_c(col, v * .85), width=max(2, int(n * .008))); D.line(pts[4:], fill=_c(col, v * 1.1), width=max(1, int(n * .0045)))
+def mata(base, flor=None):
+    def f(D, n, r):
+        for i in range(60): a = r.uniform(-1.25, 1.25); L = n * r.uniform(.3, .62); D.line([(n * .5, n * .98), (n * .5 + math.sin(a) * L * .5, n * .98 - math.cos(a) * L * .6), (n * .5 + math.sin(a) * L * .78, n * .98 - math.cos(a) * L)], fill=(70, 58, 46, 255), width=max(2, int(n * .005)))
+        for i in range(2600):
+            a = r.uniform(-1.5, 1.5); q = math.sqrt(r.random()); x = n * .5 + math.sin(a) * q * n * .43; y = n * .97 - math.cos(a) * q * n * .66; luz = .55 + .6 * (1 - y / n)
+            hoja_ovalada(D, x, y, n * r.uniform(.016, .034), .34, r.random() * 6.28, _c(flor if flor and r.random() < .05 else base, luz * r.uniform(.7, 1.2)))
+    return f
+def pasto_corto(D, n, r): coiron(D, n, r, (.44, .47, .20), .62, 200)
+def follaje():
+    n = 256; c = [_celda(n, rama_hojas((.36, .43, .17), .075, .36, 210, 6), 1), _celda(n, fronda_cipres, 2), _celda(n, rama_hojas((.50, .52, .20), .10, .44, 90, 5), 3), _celda(n, rama_hojas((.62, .28, .10), .070, .38, 190, 6), 4),
+        _celda(n, coiron, 5), _celda(n, mata((.30, .33, .17), (.86, .66, .14)), 6), _celda(n, mata((.46, .46, .26)), 7), _celda(n, pasto_corto, 8)]
+    A = np.concatenate([np.concatenate(c[:4], 1), np.concatenate(c[4:], 1)], 0); guardar('follaje', _relleno(A), 90)
+
 def humo():
     A = np.zeros((256, 256, 4))
     for i in range(4):
@@ -303,5 +353,5 @@ def humo():
     guardar('humo', A, 88)
 
 if __name__ == '__main__':
-    os.makedirs(SALIDA, exist_ok=True); que = sys.argv[1:] or ['avion', 'ruido', 'nubes', 'arboles', 'humo']
-    for q in que: {'avion': avion, 'ruido': ruidos, 'nubes': nubes, 'arboles': arboles, 'humo': humo}[q]()
+    os.makedirs(SALIDA, exist_ok=True); que = sys.argv[1:] or ['avion', 'ruido', 'nubes', 'follaje', 'humo']
+    for q in que: {'avion': avion, 'ruido': ruidos, 'nubes': nubes, 'arboles': arboles, 'follaje': follaje, 'humo': humo}[q]()

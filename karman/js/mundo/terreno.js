@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { altura, cercaPista, PISTAS, AGUA, ruido } from './relieve.js';
 import { U, GLSL_AIRE, conAire } from './cielo.js';
+import { Bosque, Pastizal } from './arboles.js';
 
 const paso = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // [ancho, segmentos x, filas de z, detalle de ruido, altura máxima de vuelo a la que se ve]
@@ -65,12 +66,12 @@ export function materialSuelo(tMontana, detalleMontana) {
 }
 
 export class Terreno {
-  constructor(escena, tex, calidad) {
+  constructor(escena, tex, calidad, renderer) {
     this.grupo = new THREE.Group(); escena.add(this.grupo); this.tex = tex;
     this.matCerca = materialSuelo(tex.montana, false); this.matLejos = materialSuelo(tex.montana, true);
     this.bandas = BANDAS.map((b, i) => ({ ...b, baldosas: new Map(), libres: [], mat: i < 1 ? this.matCerca : this.matLejos, zs: this.filas(b) }));
     this.cola = []; this.calidad = calidad;
-    this.arboles = calidad.arboles > 0 ? new Bosque(this.grupo, tex.arboles, calidad.arboles) : null;
+    this.arboles = new Bosque(this.grupo, tex, calidad, renderer); this.pasto = new Pastizal(this.grupo, tex, calidad);
     this.agua(tex.agua);
   }
   filas(b) { const f = []; for (let i = 0; i <= b.filas; i++) f.push(b.z0 + (b.z1 - b.z0) * Math.pow(i / b.filas, b.exp)); return f; }
@@ -123,7 +124,8 @@ export class Terreno {
   trabajar(ms) {
     const fin = performance.now() + ms;
     while (this.cola.length && performance.now() < fin) {
-      const t = this.cola[0], { banda: b, m, k, H } = t, nx = b.nx, nz = b.filas, w = nx + 1, dx = b.ancho / nx, x0 = k * b.ancho, W = w + 2;
+      const t = this.cola[0]; if (t.bosque) { if (this.arboles.seguir(t.bosque, 60)) this.cola.shift(); continue; }
+      const { banda: b, m, k, H } = t, nx = b.nx, nz = b.filas, w = nx + 1, dx = b.ancho / nx, x0 = k * b.ancho, W = w + 2;
       const zz = (i) => (i < 0 ? b.zs[0] + (b.zs[0] - b.zs[1]) : i > nz ? b.zs[nz] + (b.zs[nz] - b.zs[nz - 1]) : b.zs[i]);
       if (t.fila < nz + 3) { const z = zz(t.fila - 1), o = t.fila * W; for (let j = 0; j < W; j++) H[o + j] = altura(x0 + (j - 1) * dx, z, b.det); t.fila++; continue; }
       const P = m.geometry.attributes.position.array, N = m.geometry.attributes.normal.array, Q = m.geometry.attributes.pista.array;
@@ -136,7 +138,7 @@ export class Terreno {
       if (!b.arboles) for (let j = 0; j < w; j++) P[j * 3 + 1] -= b.ancho * 0.0012;
       for (const a of ['position', 'normal', 'pista']) m.geometry.attributes[a].needsUpdate = true;
       m.visible = true; m.userData.lista = true; this.cola.shift();
-      if (b.arboles && this.arboles) this.arboles.plantar(k, b.ancho);
+      if (b.arboles) this.cola.unshift({ banda: b, m, k, fila: 1e6, bosque: this.arboles.empezar(k, b.ancho) });
       if (!b.arboles) this.xReflejo = null;
     }
     return this.cola.length;
@@ -146,7 +148,7 @@ export class Terreno {
     for (const b of this.bandas) {
       const ver = y < b.tope, lejos = Math.max(300, Math.min(-b.z1, Math.max(-b.z0 + (b.z0 - b.z1) * 0.5, y * 4)) + 300);
       const r = (tan + 0.42) * lejos + 200, a = Math.floor((cam.position.x - r) / b.ancho), z = Math.floor((cam.position.x + r) / b.ancho);
-      for (const [k, m] of b.baldosas) if (!ver || k < a - 1 || k > z + 1) { if (!m.userData.lista) this.cola = this.cola.filter((t) => t.m !== m); m.visible = false; m.userData.lista = false; b.baldosas.delete(k); b.libres.push(m); if (b.arboles && this.arboles) this.arboles.quitar(k); }
+      for (const [k, m] of b.baldosas) if (!ver || k < a - 1 || k > z + 1) { this.cola = this.cola.filter((t) => t.m !== m); m.visible = false; m.userData.lista = false; b.baldosas.delete(k); b.libres.push(m); if (b.arboles) this.arboles.quitar(k); }
       if (ver) for (let k = a; k <= z; k++) if (!b.baldosas.has(k)) this.cola.push(this.crear(b, k));
     }
     if (this.cola.length > 1) { const cx = cam.position.x; this.cola.sort((p, q) => (q.fila > 0) - (p.fila > 0) || p.banda.ancho - q.banda.ancho || Math.abs((p.k + .5) * p.banda.ancho - cx) - Math.abs((q.k + .5) * q.banda.ancho - cx)); }
@@ -162,32 +164,4 @@ export class Terreno {
     renderer.toneMapping = tm; renderer.shadowMap.autoUpdate = sm; ocultar.forEach((o, i) => { o.visible = vis[i]; }); this.lago.visible = true;
   }
   colorAgua(a) { this.matAgua.uniforms.uCielo.value.set(...a); }
-}
-
-// Árboles: planos cruzados con recorte, agrupados por baldosa.
-class Bosque {
-  constructor(grupo, tex, densidad) {
-    this.n = Math.round(420 * densidad); this.grupo = grupo; this.libres = []; this.usados = new Map();
-    const pos = [], uv = [], nor = [], ix = [];
-    for (const [cx, cz] of [[1, 0], [0.5, 0.86], [-0.5, 0.86]]) { const b = pos.length / 3; pos.push(-cx / 2, 0, -cz / 2, cx / 2, 0, cz / 2, cx / 2, 1, cz / 2, -cx / 2, 1, -cz / 2); uv.push(0, 0, 1, 0, 1, 1, 0, 1); for (let i = 0; i < 4; i++) nor.push(-0.25, 0.8, 0.55); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
-    this.geo = new THREE.BufferGeometry(); this.geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); this.geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); this.geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); this.geo.setIndex(ix);
-    this.mat = conAire(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide }), (s) => {
-      s.vertexShader = 'attribute float tipo;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv.x = (vMapUv.x * .96 + .02 + tipo) * .25;');
-      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize((viewMatrix * vec4(vec3(0., .75, .15) + uSol * .55, 0.)).xyz); diffuseColor.rgb *= 1.9;').replace('#include <common>', '#include <common>\nuniform vec3 uSol;');
-    });
-  }
-  plantar(k, ancho) {
-    let m = this.libres.pop();
-    if (!m) { const g = this.geo.clone(); g.setAttribute('tipo', new THREE.InstancedBufferAttribute(new Float32Array(this.n), 1)); m = new THREE.InstancedMesh(g, this.mat, this.n); m.frustumCulled = true; this.grupo.add(m); }
-    let s = (k * 7919 + 104729) >>> 0; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(), T = m.geometry.attributes.tipo; let n = 0;
-    for (let i = 0; i < this.n * 5 && n < this.n; i++) {
-      const x = r() * ancho, z = -26 - Math.pow(r(), 1.5) * 1380, X = k * ancho + x, p = cercaPista(X);
-      const d = ruido(X / 310, z / 310) * 0.6 + ruido(X / 90 + 7, z / 90) * 0.4; if (d < 0.12 + r() * 0.25 || (p > 0.05 && z > -330)) continue;
-      const y = altura(X, z, 7); if (y < AGUA + 3) continue;
-      const t = r(), tipo = t < 0.45 ? 0 : t < 0.72 ? 3 : t < 0.93 ? 1 : 2, h = tipo === 0 || tipo === 3 ? 7 + r() * 11 : 5 + r() * 7, a = h * (tipo === 0 || tipo === 3 ? 0.95 : 1.05);
-      q.setFromAxisAngle(e, r() * 6.28); M.compose(P.set(x, y - 0.3, z), q, S.set(a, h, a)); m.setMatrixAt(n, M); T.setX(n, tipo); n++;
-    }
-    m.count = n; m.position.set(k * ancho, 0, 0); m.instanceMatrix.needsUpdate = true; T.needsUpdate = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(ancho / 2, 20, -700), 920); m.visible = true; this.usados.set(k, m);
-  }
-  quitar(k) { const m = this.usados.get(k); if (m) { m.visible = false; this.usados.delete(k); this.libres.push(m); } }
 }

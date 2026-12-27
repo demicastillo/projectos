@@ -9,6 +9,7 @@ const BR = [5.802e-6, 13.558e-6, 33.1e-6], OZ = [0.65e-6, 1.881e-6, 0.085e-6];
 export const U = {
   tCielo: { value: null }, uSol: { value: new THREE.Vector3(0, 1, 0) }, uColSol: { value: new THREE.Color() },
   uBruma: { value: 4.5e-6 }, uTiempo: { value: 0 }, tRuido: { value: null }, tGrano: { value: null },
+  uSoplo: { value: -5 }, uMojado: { value: 0 }, uNevado: { value: 0 }, uNublado: { value: 0 }, // tiempo: viento, piso mojado, nieve, cielo cubierto
 };
 
 export const GLSL_AIRE = /* glsl */`
