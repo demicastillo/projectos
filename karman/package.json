@@ -1,0 +1,10 @@
+{
+  "name": "karman",
+  "private": true,
+  "type": "module",
+  "description": "Juego de aviones y cohetes para el teléfono",
+  "scripts": {
+    "prueba": "node --test pruebas/*.test.mjs",
+    "servir": "python3 -m http.server 8080"
+  }
+}
