@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pulpo a la Luna</title>
+<meta name="claude:search" content="Juego de acción para el teléfono, en español: un pulpo salta desde la fosa del mar hasta la Luna mientras lo persigue Ramón, un pez abisal gigante. Se juega con un dedo, arrastrando y soltando para saltar, con tiempo en cámara lenta al apuntar. Tiene seis zonas, mutaciones en latas de conserva, misiones, sombreros y un reto diario. Estilo de cartel ilustrado con colores planos; plataformas verticales, roguelite, arcade, infinito.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#4d1132">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Juego Pulpo a la Luna. Arrastrá y soltá para saltar."></canvas>
+<div id="grain" aria-hidden="true"></div>
+<div id="stage">
+  <section id="menu">
+    <h1>Pulpo <span>a la</span> Luna</h1>
+    <button id="gear" class="round" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    <p id="purse" class="purse"><i class="pearl"></i><b></b></p>
+    <div id="mouth">
+      <button id="play" class="big">Jugar</button>
+      <p id="best"></p>
+      <div class="row">
+        <button id="bDaily">Reto del día</button><button id="bHats">Ropero</button><button id="bMiss">Misiones</button>
+      </div>
+    </div>
+  </section>
+  <section id="hud" hidden>
+    <div id="hearts" role="img"></div>
+    <div id="alt"><b>0</b><span>m</span></div>
+    <button id="pause" class="round" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <div id="bar"><i></i><svg viewBox="0 0 48 34" aria-hidden="true"><rect x="2" y="4" width="44" height="28" rx="9" fill="#cfd6d8"/><rect x="9" y="10" width="30" height="16" rx="5" fill="#ff5142"/><circle cx="24" cy="6" r="4" fill="#eef2f3"/></svg></div>
+  </section>
+  <p id="hint" role="status"></p>
+  <div id="zone" aria-live="polite"><h2></h2><p></p></div>
+  <div id="combo" aria-hidden="true"></div>
+</div>
+<div id="veil" hidden></div>
+<main id="sheet" class="scroll" role="dialog" aria-modal="true" hidden></main>
+<script type="module" src="js/ui.js"></script>
+</body>
+</html>
