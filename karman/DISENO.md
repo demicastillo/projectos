@@ -10,7 +10,7 @@ Juego de vuelo para el teléfono, acostado y con los dos pulgares. Se ve de cost
 
 1. **El menú es el hangar.** Nada de formularios. Cada cosa se toca donde está: avión y pizarra (volar), libreta (progreso), mapa (de dónde salgo), banco (pintura y taller), radio (sonido, imagen, palanca).
 2. **Todo papel es un papel.** La pizarra, la libreta, el mapa y el dial son lienzos pegados en la escena (`js/papeles.js`). Cada zona que se toca es también un botón escondido para teclado y lector de pantalla.
-3. **En vuelo manda el paisaje.** Dos zonas invisibles para los pulgares, dos relojes chicos y botones que aparecen solo cuando sirven (freno en el piso, tren y flaps cuando la velocidad lo permite, maniobras con altura).
+3. **En vuelo todo a mano.** Palanca, motor y botones siempre a la vista, relojes de subida, G, nafta y temperatura; quien quiera el paisaje limpio lo elige en opciones.
 4. **Enseñar haciendo.** Frases de una línea, un pulgar fantasma que muestra el gesto y la voz del mecánico. Sin pantallas de instrucciones.
 5. **Estrellarse no corta la partida.** El vuelo vuelve unos segundos atrás y aparece un consejo práctico.
 6. **Todo vuelo deja algo.** Una hoja en la libreta con la línea del vuelo, los números, una anotación del mecánico y, si toca, un sello.

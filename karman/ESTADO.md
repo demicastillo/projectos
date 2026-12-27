@@ -2,45 +2,35 @@
 
 Sin spoilers. Actualizado el 27 de diciembre de 2026. Para retomar en un chat nuevo: leer `karman-diseno/PROMPT.md` y `HISTORIA-SECRETA.md` (rama `claude/sleepy-feynman-hkvyy8`), después `DISENO.md`, `GUION.md` (cuenta la trama) y este archivo.
 
-- Rama: `claude/peaceful-bell-6zlnva`. Link único: https://claude.ai/artifact/P4eBnwCNvLEPdRNYv9AQZD (se actualiza siempre el mismo; no se publican `GUION.md`, `herramientas/` ni `pruebas/`).
+- Rama: `claude/peaceful-bell-6zlnva`. Link único: https://claude.ai/artifact/P4eBnwCNvLEPdRNYv9AQZD (se actualiza siempre el mismo; no se suben `*.md`, `herramientas/` ni `pruebas/`).
 
 ## Hecho
 
-**Etapa 1: nitidez, paisaje, controles y hangar.** Terminada, a la espera de la opinión del dueño.
-
-- Hangar en 3D como menú, con pizarra, libreta, mapa, banco de pintura y radio.
-- Paisaje: árboles modelados, nubes con volumen, piso con detalle, lluvia, nieve, cinco horas del día, aeródromo con gente y vehículos, segunda pista de pasto a 24 km.
-- Controles nuevos: dos zonas invisibles, relojes chicos, botones que aparecen cuando sirven.
-- Nitidez hasta la nativa del teléfono, con opción.
-- Voces de la torre (12 frases), del mecánico (8) y tres estaciones extranjeras.
-- Choque: el vuelo vuelve atrás entre 7 y 40 segundos.
-- Primer vuelo: unos cuatro minutos, probado con piloto prolijo, novato y uno que se pasa de la pista (el instructor da otra vuelta). Sin un aterrizaje hecho, "Volar" sale directo a ese vuelo.
-- Después de aterrizar, el primer botón propone el sello que falta (`RETOS` en `js/principal.js`).
-- El medidor de fluidez se prende con la tecla M (solo con teclado).
-- Libreta: una hoja por vuelo (últimos 40), nueve sellos, totales.
-- El **primer vuelo terminado** se guarda entero en el teléfono (`karman-primero`) y no se pisa nunca. No tocar esa clave. Si el instructor dio otra vuelta, `saltos` dice en qué muestra cambió de lugar.
+- **Historia:** prólogo y siete capítulos, con sus escenas en tierra y sus Reconstrucciones (`js/historia/`).
+- **Modos:** escuela, vuelo libre, encargos del pueblo sin fin, encargo del día, carreras con fantasma, combate, bombardero, cohetes y armador de etapas.
+- **Flota** en `js/modelos/` y `js/fisica/`, cada avión probado contra sus números.
+- **Alrededor del vuelo:** decisión con costo, parte por radio, revisión con siete fallas que se pagan en el aire, taller con desgaste, pinturas, dibujos y parches, libreta, medallas, récords, repetición con cámaras, fotos, dial con ocho señales raras.
+- **Controles** siempre a la vista, con opción de panel limpio. Fluidez: tecla M u opciones.
 
 ## Voces y créditos (ElevenLabs)
 
-- Gastados en total: 569 de los 600 aprobados. Antes de gastar más hay que decir cuánto y pedir permiso.
-- Los cortes están en `js/voces-datos.js` (segundo donde empieza, cuánto dura, subtítulo) y el sonido en `recursos/voces/`.
+- 417 frases en `recursos/voces/*.mp3`, índice en `js/voces-audio.js`. Las que no están grabadas salen escritas.
+- Gastados en total 8.957; quedan unos 476. Antes de gastar: decir cuánto y pedir permiso.
 
 ## Cómo se prueba
 
-- `npm run prueba`: 18 comprobaciones de física contra datos del P-51D real.
-- En el navegador, `window.karman` deja manejar todo desde afuera (`med.manual = true` frena el reloj y `simular(dt)` avanza a mano). Sirve para pilotos automáticos y capturas.
-- `herramientas/hangar.py` (necesita `bpy`) arma el hangar y calcula su luz; `herramientas/mapa.mjs` + `mapa.py` dibujan el mapa a partir del relieve: **si cambia `relieve.js`, hay que volver a correrlos.**
+- `npm run prueba`: 46 comprobaciones de física contra datos reales (no usar `node --test pruebas/`).
+- `window.karman`: `med.manual = true` frena el reloj y `simular(dt, dibujar)` avanza a mano. En ese modo `simular(…, true)` es lo que dibuja. `volar()` y `hangar()` tardan un momento de reloj real: esperar antes de la acción siguiente.
+- `herramientas/mapa.mjs | mapa.py` (numpy, scipy, Pillow, fonttools): el mapa de pared cubre solo la zona de los cuatro puntos de salida, a propósito.
 
-## Datos con fuente
+## Comprobado
 
-- P-51D: ficha y pruebas en `js/fisica/p51d.js`.
-- Freno en pista mojada y nevada: FAA AC 150/5200-30D y tabla de coeficientes de frenado de la AC 25-32 (0,16 a 0,20 con nieve apretada).
+- Las escenas se recorrieron con las voces puestas; saltar y salir vuelven al hangar; el paso entre capítulos funciona.
+- Estrellarse en cada misión vuelve atrás o termina como corresponde.
+- Con piloto automático se ganan las carreras, los cohetes y casi todo lo demás.
 
-## Sigue
+## Sin comprobar
 
-Etapa 2: capítulo 1 completo. Antes de grabar: costo de las voces, permiso y muestra corta por personaje sin arruinar nada.
-
-## Pendiente o sin comprobar
-
-- El sonido se midió (volumen, sin saturación) pero no lo escuchó nadie en un teléfono.
-- Los cuadros por segundo en un teléfono real no se midieron acá: se mide el tiempo de cálculo con el procesador cuatro veces más lento.
+- Un teléfono real: fluidez, temperatura y sonido por parlante. Acá se midió el cálculo con el procesador cuatro veces más lento: 5,4 ms de promedio, 11 ms en el 95 % de los cuadros, sin contar la placa gráfica.
+- El piloto automático no ganó: escuela sin motor, un correo largo, dos exhibiciones, combate contra dos, tren, reactores y oleadas. Falta que las gane una persona.
+- Escenas de la historia: no se probaron todas las formas de perder.

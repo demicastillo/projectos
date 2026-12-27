@@ -44,7 +44,7 @@ const GEO = {};
 
 export class Cosas {
   constructor(escena, part, tex) {
-    this.s = escena; this.part = part; this.L = []; this.balas = []; this.t = 0;
+    this.s = escena; this.part = part; this.L = []; this.balas = []; this.enPiso = []; this.t = 0;
     this.mat = conAire(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, side: THREE.DoubleSide })); this.matVuela = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide, fog: false });
     const N = this.nB = 260, g = new THREE.BufferGeometry(); this.pB = new Float32Array(N * 6); this.cB = new Float32Array(N * 6); g.setAttribute('position', new THREE.BufferAttribute(this.pB, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.cB, 3)); this.gB = g;
     this.trazas = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); this.trazas.frustumCulled = false; this.trazas.renderOrder = 6; escena.add(this.trazas); g.setDrawRange(0, 0);
@@ -71,8 +71,8 @@ export class Cosas {
       else if (Math.abs(c.x - cam.position.x) < 2600) { c.t -= dt; if (c.t < 0) { if (c.tipo === 'fuego') { c.t = .07 / Math.max(.3, c.f); const w = 5 * c.f; P.echar('fuego', c.x + (r() - .5) * w * 2, c.y + r(), c.z + (r() - .5) * 8, viento * .2, 2, 0, 1.2 + c.f * 1.6 * r()); if (r() < .5) P.echar('negro', c.x + (r() - .5) * w, c.y + 3, c.z, viento * .4, 4, 0, 1 + c.f * 1.3); } else { c.t = .16; P.echar(c.h, c.x, c.y + .4, c.z, viento * .3, 2.5, 0, .7); } } }
     }
     let n = 0; const p = this.pB, q = this.cB;
-    this.balas = this.balas.filter((b) => { b.t += dt; const v = Math.hypot(b.vx, b.vy), k = Math.exp(-b.k * v * dt); b.vx *= k; b.vy = b.vy * k - 9.8 * dt; b.px = b.x; b.py = b.y; b.x += b.vx * dt; b.y += b.vy * dt; const h = Math.max(-9, suelo(b.x)); if (b.y < h) { if (Math.abs(b.x - a.x) < 900) P.echar(h <= -8.9 ? 'agua' : 'tierra', b.x, h + .1, b.z, 0, 4, 0, .5); return false; } if (b.t > 3.2 || b.fin) return false; const L = 9 / Math.max(60, v), i = n * 6; p[i] = b.x; p[i + 1] = b.y; p[i + 2] = b.z; p[i + 3] = b.x - b.vx * L; p[i + 4] = b.y - b.vy * L; p[i + 5] = b.z; const f = 1 - b.t / 3.4; for (let j = 0; j < 3; j++) { q[i + j] = b.color[j] * f; q[i + 3 + j] = 0; } n++; return true; });
+    this.enPiso = []; this.balas = this.balas.filter((b) => { b.t += dt; const v = Math.hypot(b.vx, b.vy), k = Math.exp(-b.k * v * dt); b.vx *= k; b.vy = b.vy * k - 9.8 * dt; b.px = b.x; b.py = b.y; b.x += b.vx * dt; b.y += b.vy * dt; const h = Math.max(-9, suelo(b.x)); if (b.y < h) { this.enPiso.push(b); if (Math.abs(b.x - a.x) < 900) P.echar(h <= -8.9 ? 'agua' : 'tierra', b.x, h + .1, b.z, 0, 4, 0, .5); return false; } if (b.t > 3.2 || b.fin) return false; const L = 9 / Math.max(60, v), i = n * 6; p[i] = b.x; p[i + 1] = b.y; p[i + 2] = b.z; p[i + 3] = b.x - b.vx * L; p[i + 4] = b.y - b.vy * L; p[i + 5] = b.z; const f = 1 - b.t / 3.4; for (let j = 0; j < 3; j++) { q[i + j] = b.color[j] * f; q[i + 3 + j] = 0; } n++; return true; });
     this.gB.setDrawRange(0, n * 2); if (n) this.gB.attributes.position.needsUpdate = this.gB.attributes.color.needsUpdate = true; this.trazas.visible = n > 0;
   }
-  limpiar() { for (const c of [...this.L]) if (c.o) this.s.remove(c.o); for (const c of this.L) if (c.cable) this.s.remove(c.cable); this.L = []; this.balas = []; this.gB.setDrawRange(0, 0); }
+  limpiar() { for (const c of [...this.L]) if (c.o) this.s.remove(c.o); for (const c of this.L) if (c.cable) this.s.remove(c.cable); this.L = []; this.balas = []; this.enPiso = []; this.gB.setDrawRange(0, 0); }
 }

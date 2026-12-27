@@ -36,10 +36,10 @@ export class Instrumentos {
   texto(el, t) { if (el._t !== t) { el._t = t; el.textContent = t; } }
   extra(k, t) { const e = this.x[k]; if (e.hidden !== !t) e.hidden = !t; if (t) this.texto(e, t); }
   actualizar(a, dt, objetivo) {
-    const v = Math.max(0, a.ias * 3.6), h = Math.max(0, a.alturaRuedas), k = 1 - Math.exp(-6 * dt); this.vs = (this.vs || 0) + (a.vy - (this.vs || 0)) * k; this.gs = (this.gs ?? 1) + ((a.nz ?? 1) - (this.gs ?? 1)) * k;
+    const v = this.sinVel ? 0 : Math.max(0, a.ias * 3.6), h = Math.max(0, a.alturaRuedas), k = 1 - Math.exp(-6 * dt); this.vs = (this.vs || 0) + (a.vy - (this.vs || 0)) * k; this.gs = (this.gs ?? 1) + ((a.nz ?? 1) - (this.gs ?? 1)) * k;
     this.giro(this.vel.a, this.eV(v)); this.giro(this.alt.a, (h % 1000) * 0.36); this.giro(this.alt.k, h * 0.036);
     this.t += dt; if (this.t < 0.1) return; this.t = 0;
-    this.texto(this.vel.t, String(Math.round(v))); this.texto(this.alt.t, String(h < 100 ? Math.round(h) : Math.round(h / 10) * 10));
+    this.texto(this.vel.t, this.sinVel ? '0' : String(Math.round(v))); this.texto(this.alt.t, String(h < 100 ? Math.round(h) : Math.round(h / 10) * 10));
     this.giro(this.sub.a, this.eS(this.vs) - 90); this.texto(this.sub.t, (this.vs > 0.05 ? '+' : this.vs < -0.05 ? '−' : '') + Math.abs(this.vs).toFixed(Math.abs(this.vs) < 9.95 ? 1 : 0).replace('.', ',')); this.giro(this.ge.a, this.eG(this.gs)); this.texto(this.ge.t, this.gs.toFixed(1).replace('-', '−').replace('.', ',')); { const n = this.d.capacidadCombustible ? a.combustible / this.d.capacidadCombustible : 0; this.giro(this.naf.a, this.eN(n)); this.texto(this.naf.t, this.d.capacidadCombustible ? Math.round(n * 100) + '%' : '—'); } this.giro(this.tem.a, this.eT(a.temperatura)); this.texto(this.tem.t, String(Math.round(a.temperatura)));
     // Lo demás aparece solo cuando importa: cuánto bajás cerca del piso, la nafta que falta, las G que aprietan
     const cerca = !a.enSuelo && this.vs < -0.4 && (h < 260 && a.mando.tren || h < -this.vs * 14); this.extra('sube', cerca ? `Bajás ${Math.abs(this.vs).toFixed(1).replace('.', ',')} m/s` : ''); this.x.sube.classList.toggle('grave', this.vs < -3.2 && h < 25);
