@@ -1,6 +1,6 @@
 // Hojas de papel: la única ventana del juego. Una lista de cosas para elegir, con pestañas y pie.
 const $ = (s) => document.querySelector(s);
-export const h = (tag, at = {}, ...hijos) => { const e = document.createElement(tag); for (const k in at) { const v = at[k]; if (v === undefined || v === false) continue; if (k === 'on') e.onclick = v; else if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...hijos.flat().filter((x) => x !== null && x !== undefined && x !== false)); return e; };
+export const h = (tag, at = {}, ...hijos) => { const e = document.createElement(tag); for (const k in at) { const v = at[k]; if (v === undefined || v === false) continue; if (typeof v === 'function') e[k === 'on' ? 'onclick' : k] = v; else if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...hijos.flat().filter((x) => x !== null && x !== undefined && x !== false)); return e; };
 export class Hoja {
   constructor(son) { this.o = $('#hoja'); this.son = son; this.o.querySelector('.cerrar').onclick = () => { this.son.clic(); this.cerrar(); }; this.o.addEventListener('click', (e) => { if (e.target === this.o && this.salida !== false) this.cerrar(); }); addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.abierta && this.salida !== false) { e.stopImmediatePropagation(); this.cerrar(); } }, true); }
   get abierta() { return !this.o.hidden; }
