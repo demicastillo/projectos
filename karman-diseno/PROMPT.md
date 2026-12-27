@@ -1,122 +1,97 @@
-# Kármán: mi pedido completo
+# Kármán: mi pedido
 
-Este documento es mi pedido para seguir el juego. Reemplaza lo que te haya dicho antes, y suma todo lo del primer pedido. Las ideas de historia y de juego son un punto de partida: tenés libertad creativa para mejorarlas. Si cambiás algo importante, decime qué y por qué.
+Este documento reemplaza cualquier pedido anterior. La historia completa está aparte, en `HISTORIA-SECRETA.md`: leela entera, pero **no me la cuentes**, quiero descubrirla jugando.
 
-## Lo que quiero, en una frase
+## Lo que quiero
 
-Un juego para el teléfono que se sienta hecho por un estudio chico con mucho oficio: aviones y cohetes con física real, una historia que me den ganas de terminar, y cosas para hacer cuando la termine.
+Un juego para el teléfono que parezca hecho por un estudio chico con mucho oficio. Aviones y cohetes con física real, una historia que me quede dando vueltas y tanto para hacer que no se termine cuando termina.
+
+Tenés libertad creativa. Si algo de este pedido se puede hacer mejor, hacelo mejor y decime por qué.
 
 ## Dónde estamos
 
-La etapa 1 me gustó, se ve mejor de lo que esperaba y me anda fluido. Está en la carpeta `karman/` (un P-51D "Pampero" que despega, vuela y aterriza, con pruebas de física). Construí sobre eso, sin romperlo.
+La etapa 1 me gustó y me anda fluido. Está en `karman/`, rama `claude/peaceful-bell-6zlnva`: un P-51D "Pampero" que despega, vuela y aterriza, con pruebas de física. Se actualiza este mismo link: https://claude.ai/artifact/P4eBnwCNvLEPdRNYv9AQZD
 
-Lo que le falta, hoy:
-- Se siente vacío: no hay objetivos, progreso ni nada que me haga volver.
-- Puede verse más nítido. El juego limita la nitidez a 2x y muchos teléfonos dan más.
-- El menú parece un formulario de una web.
-- El paisaje se repite (los árboles son todos iguales) y el aeropuerto no tiene vida.
-- Los controles y relojes tapan buena parte de la pantalla.
+Me falta: contenido y motivos para seguir, más nitidez (hoy se limita a 2x), un menú que no parezca un formulario, un paisaje sin árboles repetidos, un aeropuerto con vida y controles que tapen menos.
 
-## La historia
+## La premisa
 
-Una Argentina y un mundo de ficción, inspirados en hechos reales. Personas, bases y sucesos inventados.
+1951, Patagonia de ficción. La piloto de pruebas Elena Arrieta, indicativo "Tero", despega en un avión cohete y no vuelve. El informe dice que fue error suyo. Diez años después, su hijo o hija llega a vender lo único que heredó, un Mustang arrumbado. Adentro está su libreta de vuelo, con páginas arrancadas.
 
-**El punto de partida.** En 1951, la piloto de pruebas Elena Arrieta, indicativo "Tero", despegó en un avión cohete desde una base perdida de la Patagonia. No volvió. El informe oficial dijo "error del piloto" y el programa se cerró.
+Yo elijo nombre, si soy hijo o hija, campera, casco, parche, dibujo en la trompa e indicativo (de una lista de pájaros con voz grabada). Mi personaje no habla en voz alta: elige respuestas escritas.
 
-Diez años después, su hijo o hija (lo elijo yo) llega a esa base para vender lo único que heredó: un viejo Mustang desarmado, el Pampero. Aníbal, el mecánico de su madre, le propone volarlo una vez antes de venderlo. Adentro del avión aparece la libreta de vuelo de Elena, con páginas arrancadas.
+## Lo que hace único al juego
 
-**Lo que mueve la historia.** Cada capítulo recupera una página: un recuerdo jugable o una cinta de radio con la voz de Elena. La pregunta es qué pasó en ese último vuelo, y si es cierto que llegó más alto que nadie.
+- **La Reconstrucción.** Volar para demostrar qué pasó: como se ve de costado, cada vuelo es una línea, y tengo que hacer coincidir la mía con las pruebas. Detallada en el archivo secreto. Es lo que más tiene que brillar.
+- **La revisión antes de volar.** Camino alrededor del avión y busco fisuras, pérdidas, gomas bajas, trabas puestas. Lo que no veo, lo pago en el aire.
+- **El clima que se escucha.** No hay cartel del tiempo: un parte por radio que tengo que entender para elegir combustible, flaps y ruta.
+- **El fantasma de Elena.** Sus vuelos anotados aparecen como un avión transparente al que intentar ganarle.
+- **El dial.** Una radio en el hangar que giro a mano: la torre, estaciones de otros países en su idioma, noticias de 1961, música, transmisiones raras para coleccionar.
+- **La libreta.** Es el progreso: sellos, fotos sacadas con el motor del juego, páginas recuperadas, anotaciones de Aníbal sobre cómo volé.
+- **Un mundo que responde.** El pueblo y el aeródromo cambian según lo que hago: se arregla el hangar, aparece gente, la radio habla de mí.
 
-**La verdad (no la reveles antes del final).** La pieza que falló estaba fisurada. Aníbal lo sabía y firmó igual, apretado por una fecha que impuso el Comodoro Ledesma. Elena también lo sabía y voló, porque si no volaba ella mandaban a un piloto de veinte años. Aníbal carga con eso desde entonces, y por eso insiste tanto con revisar cada avión antes de volar.
+## Una misión
 
-**El elenco.** Voces fijas, con personalidad. Que hablen como gente, con silencios, humor y cosas sin decir. Nada de discursos.
+Pedido por radio, parte del tiempo, preparar (combustible, carga, armas), revisar, volar de 3 a 6 minutos, anotación en la libreta, taller. Siempre con al menos una decisión con costo: más combustible o despegue más corto, por arriba de la tormenta o por abajo, reparar o ahorrar.
 
-| Personaje | Quién es | Cómo suena |
-|---|---|---|
-| Aníbal Quiroga, 62 | Mecánico. Toma mate, no elogia nunca, se equivocó una vez | Frases cortas, seco, cálido por debajo |
-| Lucía "Lu" Ibáñez, 27 | Radio de la base. La voz que más se escucha | Rápida, irónica, firme cuando hay peligro |
-| Dr. Amadeo Sabattini | Ingeniero de cohetes, trabajó con Elena. Acepta plata de quien sea para llegar al espacio | Elegante, obsesivo, se entusiasma de más |
-| Comodoro Ledesma | Paga el programa a cambio de armas. Cree de verdad que así evita una guerra | Calmo, educado, nunca un villano de caricatura |
-| Nora Whitcombe, 42 | Británica, voló con Elena en la guerra. Sabe cosas de ella que nadie más sabe | Inglés, radio a la vieja usanza |
-| Duda | Piloto de carga brasileño | Portugués, expansivo |
-| Viktor Sorokin | Piloto soviético que quiere cruzar la línea primero. Rival que termina respetándote | Ruso, pocas palabras |
+## Qué hay para hacer
 
-**El protagonista.** El apellido y la historia son fijos. Yo elijo nombre, si es hijo o hija, aspecto (campera, casco, pelo, parche), el dibujo en la trompa del avión y el indicativo, de una lista de pájaros que tenga voz grabada (Chimango, Calandria, Zorzal, Benteveo). No habla en voz alta: responde con opciones escritas. Así no hay que duplicar voces, y las líneas de los demás tienen que servir para hijo o hija. "Tero" no está en la lista: es de su madre, y se gana en el último vuelo.
+**Modos:** Historia, Escuela de vuelo con Aníbal, Vuelo libre, Combate, Carreras, Cohetes, Bombardero, Encargo del día.
 
-**Capítulos.** Cada uno tiene de 4 a 6 misiones y suma una forma nueva de volar.
+**Encargos del pueblo,** generados y sin fin: correo, ambulancia aérea, fumigar, buscar perdidos, apagar incendios, remolcar planeadores, tirar víveres, exhibición acrobática en la fiesta del pueblo, fotografiar desde el aire.
 
-1. **El Pampero.** Armar el avión, primer vuelo, correo entre montañas, un herido que hay que trasladar sin sacudirlo, motor que se planta sobre el lago. Solo necesita lo que ya está.
-2. **La libreta.** Recuerdos de 1944 volando como Elena, que trasladaba aviones de fábrica a las bases, con Nora. La primera emboscada es sin armas: hay que sobrevivir maniobrando. Después, combate.
-3. **Peso y niebla.** Vuelos de carga con el peso mal repartido, tormentas en la cordillera, una carrera aérea para juntar plata.
-4. **El precio.** Llegan los reactores y Ledesma ofrece motores de cohete a cambio de una prueba nuclear en un salar desierto. Puedo aceptar o negarme. Negarme deja sin plata militar y obliga a juntarla con carreras y récords. Los dos caminos valen y el juego los recuerda.
-5. **El pozo.** Cohetes sonda. El primer pasajero es un mono, Tito, y hay que traerlo vivo.
-6. **La línea.** Sale la verdad. El vuelo final: subo un bombardero con el avión cohete colgado, lo suelto, enciendo, cruzo los 100 km, veo la curva de la Tierra mientras suena la última cinta de Elena, reentro y planeo sin motor hasta el lago. Todo lo que aprendí en el juego, en un solo vuelo. Antes de despegar, en la revisión, aparece una fisura. Hay prensa y una fecha. Decido yo.
+**Aviones,** cada uno con su manejo propio: P-51D; Piper PA-11 con ruedas, flotadores y esquíes; Catalina anfibio; DC-3; Spitfire y sus enemigos de 1944; Gloster Meteor; Pulqui II; Avro Lincoln como bombardero y avión nodriza; un planeador de ala volante; el avión cohete.
 
-Antes del capítulo 1, un prólogo corto: el último vuelo de Elena, casi todo audio y cielo, que corta en negro.
+**Cohetes:** Alfa y Beta Centauro, los primeros argentinos; un armador de etapas, tanques y motores con datos reales; órbita, reentrada y aterrizaje, incluidos cohetes modernos que bajan parados.
 
-## Qué lo hace entretenido
+**Combate:** cañones con caída de balas, misiles en la era de los reactores, bengalas, daño por partes (ala, motor, mandos, fuga), enemigos que cuiden su energía como pilotos.
 
-**El ciclo de cada misión:** pedido por radio, preparar el vuelo (combustible, carga, leer el clima), revisar el avión caminando alrededor, volar de 3 a 6 minutos, Aníbal anota en la libreta cómo me fue, taller y mapa.
+**Bombardero:** mundo ficticio y polígono de pruebas. Cargar, navegar, calcular la caída, soltar y escapar. Destello, bola de fuego, onda expansiva, nube de condensación y un hongo que queda en el horizonte.
 
-- **La revisión es la marca del juego.** A veces hay una fisura, una pérdida o una goma baja. Si no la veo, se paga en el aire. La historia la va cargando de sentido hasta el final.
-- **El fantasma de Elena.** En varias misiones, sus vuelos anotados aparecen como un avión transparente al que puedo intentar ganarle.
-- **Decisiones con costo:** más combustible es más alcance pero despegue más largo; volar bajo la tormenta o por encima; reparar ahora o ahorrar.
-- **Consecuencias:** plata, desgaste y daños que quedan, licencias que habilitan aviones, y cómo me ven el pueblo y la Fuerza Aérea.
-- **Imprevistos** que no se pueden memorizar: motor, pájaros, hielo, viento cruzado, rayos.
-- **Para volver:** encargo del día, récords, medallas con desafíos de física, fotos pegadas en la libreta.
+**Extras:** repetición con cámaras de cine, modo foto, récords, medallas con desafíos de física, pinturas y parches.
 
-## Modos
+## Física (lo más importante)
 
-Historia, Escuela de vuelo, Vuelo libre, Combate (duelos y oleadas), Cohetes, Bombardero, Carreras y Encargo del día.
+- **Aviones:** sustentación y resistencia según ángulo de ataque, pérdida, densidad del aire, velocidad del sonido, empuje y consumo, peso y centro de gravedad que cambian, efecto suelo, viento, turbulencia, hielo, fuerzas G con desmayo, daño estructural.
+- **Despegue y aterrizaje:** suspensión, rozamiento, frenos, flaps, agua, nieve, rotura si toco fuerte o mal inclinado.
+- **Cohetes:** empuje y masa reales, etapas, giro gravitacional, presión máxima, órbita sobre un planeta curvo, reentrada con calor, aceleración del tiempo.
 
-- **Combate:** cañones con caída de balas, misiles que persiguen en la era de los reactores, bengalas, daño por partes (ala, motor, mandos, fuga), enemigos que maniobren como pilotos y cuiden su energía.
-- **Cohetes:** armar el cohete eligiendo etapas, tanques y motores con datos reales, lanzar, poner en órbita, reentrar y volver. Acá también cohetes modernos que aterrizan parados.
-- **Bombardero:** mundo ficticio y polígono de pruebas. Cargar, navegar, calcular la caída, soltar y escapar. Destello, bola de fuego, onda expansiva que sacude el avión si no me alejé, nube de condensación y un hongo que crece y queda en el horizonte.
-
-## Física (lo más importante, igual que siempre)
-
-- **Aviones:** sustentación y resistencia según ángulo de ataque, pérdida, densidad del aire según altura, velocidad del sonido, empuje y consumo, peso que cambia con combustible y armas, centro de gravedad, efecto suelo, viento y turbulencia, fuerzas G con desmayo, daño estructural.
-- **Despegue y aterrizaje:** suspensión, rozamiento, frenos, flaps, velocidad de despegue, rotura si toco fuerte o mal inclinado.
-- **Cohetes:** empuje y masa reales, separación de etapas, giro gravitacional, presión máxima, órbita alrededor de un planeta curvo, reentrada con calor, aterrizaje vertical, aceleración del tiempo.
-
-Cada avión nuevo tiene que sentirse distinto y probarse contra sus números reales, como el P-51.
+Cada avión nuevo se prueba contra sus números reales, como el P-51.
 
 ## Que no parezca hecho con IA
 
-- **Identidad de aeronáutica argentina de 1961:** chapa pintada, letras de plantilla, telegramas, papel rayado, tinta, fotos viejas. Todo diseñado a propósito.
-- **El menú es el hangar:** toco el avión para volar, la libreta para la historia, el mapa para las misiones, el banco de trabajo para el taller, la radio para el sonido y las opciones.
-- **Escenas hechas con el propio motor** (cámara, luz, grano, anotaciones a mano). Sin ilustraciones ni retratos generados. A los personajes se los conoce por la voz, sus objetos y sus siluetas en el hangar.
-- **Textos cortos,** como habla la gente. Se enseña haciendo, con Aníbal y Lu, no con carteles.
-- **Controles chicos,** que se atenúen cuando no hacen falta.
+- Identidad de aeronáutica argentina de 1961: chapa pintada, letras de plantilla, telegramas, papel rayado, tinta, fotos viejas.
+- **El menú es el hangar:** toco el avión para volar, la libreta para la historia, el mapa para misiones, el banco para el taller, la radio para sonido y opciones.
+- Escenas hechas con el motor del juego. Sin ilustraciones ni retratos generados: a la gente se la conoce por la voz, sus objetos y sus siluetas.
+- Textos cortos. Se enseña haciendo, no con carteles.
 
 ## Calidad visual
 
-Nitidez nativa de la pantalla con una opción de calidad en el menú, texturas y sombras más finas, árboles variados, nubes con volumen, suelo con detalle, clima y horas del día, aeropuerto con gente, vehículos y luces. Sigue siendo 2D de costado con todo en 3D, en horizontal y a 60 cuadros en un teléfono de gama media.
+Nitidez nativa con opción de calidad, texturas y sombras finas, árboles variados, nubes con volumen, suelo con detalle, agua, nieve, lluvia, horas del día, aeródromo con gente y vehículos. Horizontal y 60 cuadros en un teléfono de gama media.
 
 ## Voces y sonido
 
-- **Primero el guion, después las voces.** Escribí el guion del capítulo y dejame leerlo. Recién con mi visto bueno, generá.
-- Argentinos en la base; inglés, portugués y ruso para los extranjeros, con subtítulos.
-- El efecto de radio aplicalo por código, así el mismo audio sirve por radio y en persona.
-- Frases que reaccionen a lo que hago, con variantes para que no se repitan.
-- Antes de gastar créditos decime cuántos son y cuántos quedan. Generá de a un capítulo.
-- Además: motores que cambien con potencia y velocidad, viento, ruedas, alarmas, explosiones con retraso según la distancia, y música de época que no canse.
+- Argentinos en la base; inglés, portugués, italiano mezclado con castellano y ruso para los de afuera, con subtítulos. Una voz fija por personaje.
+- Para aprobar las voces no me hagas leer el guion: pasame una muestra corta de cada personaje sin nada que arruine la historia.
+- El efecto de radio se aplica por código. Las frases reaccionan a lo que hago y no se repiten enseguida.
+- Antes de gastar créditos decime cuánto cuesta y cuánto queda. No alcanzan para todo: generá de a un capítulo.
+- Motores, viento, ruedas, alarmas, explosiones con retraso según la distancia y música de época.
 
 ## Cómo trabajar
 
-- **Empezá así:** leé lo que hay y contame en pocas frases qué vas a hacer. Guardá en el repositorio el diseño (`karman/DISENO.md`), el guion (`karman/GUION.md`) y el estado del proyecto (`karman/ESTADO.md`), y mantenelos al día, así cualquier chat nuevo puede retomar.
-- **Mientras leo el guion no te quedes esperando:** avanzá con la calidad visual y el hangar, que no dependen de mi respuesta.
-- **Orden:** (1) calidad, controles y hangar; (2) capítulo 1 con voces; (3) combate y capítulo 2; (4) aviones nuevos y capítulo 3; (5) reactores, bombardero y capítulo 4; (6) cohetes y capítulo 5; (7) final.
-- **Cada etapa termina jugable,** con link, capturas de antes y después, qué probaste y qué no. Esperá mi opinión antes de pasar a la siguiente.
-- **Probá como jugador, no solo como programador:** jugá las misiones con un piloto automático, medí que se puedan ganar y perder, y revisá las capturas.
-- Podés usar subagentes: por ejemplo, uno que lea el guion como un lector exigente y otro que juegue buscando fallas y aburrimiento.
-- Usá por tu cuenta las skills, plugins y herramientas útiles. No me hagas muchas preguntas: lo que no esté acá, decidilo vos.
-- Verificá en fuentes cualquier dato real que aparezca en el juego. Como inspiración: la aviadora Maureen Dunlop, nacida en Quilmes, que trasladó aviones en la guerra; el avión Pulqui II, de Córdoba; y el mono Juan, que voló en un cohete desde Chamical en 1969.
+- **Antes de programar,** leé lo que hay y contame en pocas frases el plan. Guardá `karman/DISENO.md`, `karman/GUION.md` y `karman/ESTADO.md` y mantenelos al día, para que un chat nuevo pueda retomar.
+- **Hacé que la historia pase una prueba:** un subagente que la lea sin contexto y busque agujeros, golpes previsibles y diálogos que suenen artificiales. Corregí antes de grabar voces.
+- **Etapas:** (1) nitidez, paisaje, controles y hangar; (2) capítulo 1 completo, con voces, revisión y la primera Reconstrucción; (3) combate y capítulo 2; (4) carga y capítulo 3; (5) reactores, bombardero y capítulo 4; (6) cohetes y capítulo 5; (7) capítulos 6 y 7; (8) encargos sin fin y extras.
+- **La etapa 2 es la que decide si el juego vale la pena.** Preferiría un capítulo extraordinario antes que tres correctos.
+- Cada etapa termina jugable, con link, capturas de antes y después, y qué probaste y qué no. Esperá mi opinión.
+- Jugalo como jugador: piloto automático para ver que cada misión se gane y se pierda, capturas revisadas con ojo crítico y un subagente que busque dónde se aburre uno.
+- Usá por tu cuenta las skills y herramientas útiles. No me hagas muchas preguntas.
+- Verificá en fuentes los datos reales que aparezcan.
 - Hablame en español rioplatense y sin tecnicismos.
 
-## Cuándo está bien hecho
+## Está bien hecho cuando
 
-- En el primer minuto ya estoy volando y quiero saber qué le pasó a Elena.
-- Cada partida corta me deja algo: una página, plata, una marca, una mejora.
-- Se entiende sin leer explicaciones largas.
-- Alguien que lo ve por primera vez no piensa que es un juego hecho con plantillas.
+- En el primer minuto estoy volando y quiero saber qué le pasó a Elena.
+- Cada partida de cinco minutos me deja algo.
+- Me acuerdo de los personajes por cómo hablan.
+- Alguien que lo ve por primera vez no piensa que salió de una plantilla.
