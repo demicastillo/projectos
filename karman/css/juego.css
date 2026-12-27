@@ -205,3 +205,10 @@ ol.acta{padding-left:24px;font:400 16px/1.5 Maquina,monospace;color:var(--tinta)
 
 #tablero .bodega{position:absolute;left:50%;top:6px;translate:-50% 0;width:min(46%,430px);height:92px;pointer-events:none;filter:drop-shadow(0 3px 6px #0009)}#tablero:has(.bodega) #perfil{visibility:hidden}#tablero:has(.bodega) #aviso{margin-top:58px}
 .torre{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:14px;width:196px;display:grid;grid-template-columns:1fr 1fr;gap:6px}.torre button{min-height:50px;font-size:16px;padding:4px 6px}
+.callado #aviso,.callado #voz{visibility:hidden}
+.visor{position:absolute;inset:26px 118px;pointer-events:none;border:1px solid #efe6cc66;background:linear-gradient(#efe6cc88,#efe6cc88) 50% 50%/22px 1px no-repeat,linear-gradient(#efe6cc88,#efe6cc88) 50% 50%/1px 22px no-repeat}
+.cuadros{position:absolute;left:0;right:0;bottom:-16px;display:flex;gap:7px;justify-content:center}.cuadros i{width:9px;height:7px;border:1px solid #efe6ccaa}.cuadros i.ya{background:#efe6cc}
+.revelada{position:absolute;right:118px;bottom:14px;width:190px;transform:rotate(-1.5deg);border:6px solid #efe9da;box-shadow:0 8px 26px #0009;pointer-events:none;animation:revela 2.6s linear both}
+@keyframes revela{0%{opacity:0;filter:brightness(2.4)}12%{opacity:1}45%{filter:none}85%{opacity:1}100%{opacity:0}}
+.retrato #mundo{filter:grayscale(1) contrast(1.18) brightness(.95)}.retrato #escena::before{content:'';position:absolute;inset:0;border:20px solid #ece5d3;box-shadow:inset 0 0 70px #0007;pointer-events:none}
+.soga{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
