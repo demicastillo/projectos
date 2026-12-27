@@ -14,8 +14,11 @@ Sin spoilers. Actualizado el 27 de diciembre de 2026. Para retomar en un chat nu
 - Nitidez hasta la nativa del teléfono, con opción.
 - Voces de la torre (12 frases), del mecánico (8) y tres estaciones extranjeras.
 - Choque: el vuelo vuelve atrás entre 7 y 40 segundos.
+- Primer vuelo: unos cuatro minutos, probado con piloto prolijo, novato y uno que se pasa de la pista (el instructor da otra vuelta). Sin un aterrizaje hecho, "Volar" sale directo a ese vuelo.
+- Después de aterrizar, el primer botón propone el sello que falta (`RETOS` en `js/principal.js`).
+- El medidor de fluidez se prende con la tecla M (solo con teclado).
 - Libreta: una hoja por vuelo (últimos 40), nueve sellos, totales.
-- El **primer vuelo terminado** se guarda entero en el teléfono (`karman-primero`) y no se pisa nunca. No tocar esa clave.
+- El **primer vuelo terminado** se guarda entero en el teléfono (`karman-primero`) y no se pisa nunca. No tocar esa clave. Si el instructor dio otra vuelta, `saltos` dice en qué muestra cambió de lugar.
 
 ## Voces y créditos (ElevenLabs)
 

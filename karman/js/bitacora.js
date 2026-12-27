@@ -15,7 +15,7 @@ export class Bitacora {
   get primero() { return leer(PRIMERO); }
 
   // ————— Un vuelo —————
-  empezar(a, ctx) { this.v = { ctx, t: 0, sig: 0, m: [], x0: a.x, de: ctx.salida === 'aire' ? 'En el aire' : NOMBRE(a.x), alto: 0, veloz: 0, g: 1, gm: 1, calor: 0, peor: [], vuelta: 0, th: a.theta, atras: 0, dist: 0, x: a.x, nuevos: [] }; }
+  empezar(a, ctx) { this.v = { ctx, t: 0, sig: 0, m: [], x0: a.x, de: ctx.salida === 'aire' ? 'En el aire' : NOMBRE(a.x), alto: 0, veloz: 0, g: 1, gm: 1, calor: 0, peor: [], vuelta: 0, th: a.theta, atras: 0, dist: 0, x: a.x, nuevos: [], saltos: [] }; }
   paso(a, dt) {
     const v = this.v; if (!v || a.estrellado) return; v.t += dt; v.alto = Math.max(v.alto, a.y); v.veloz = Math.max(v.veloz, a.va); v.g = Math.max(v.g, a.nz ?? 1); v.gm = Math.min(v.gm, a.nz ?? 1); v.calor = Math.max(v.calor, a.temperatura); v.dist += Math.abs(a.x - v.x); v.x = a.x;
     let d = a.theta - v.th; v.th = a.theta; if (Math.abs(d) < 1 && !a.enSuelo) { v.vuelta = v.vuelta * d < 0 && Math.abs(d) > 0.004 ? 0 : v.vuelta + d; if (Math.abs(v.vuelta) > 6.2) { v.vuelta = 0; this.sellar('rulo'); } } else v.vuelta = 0;
@@ -25,13 +25,14 @@ export class Bitacora {
   }
   peor(que, a, sep) { const L = this.v.peor; if (L.length < 24 && !(L.length && L.at(-1).q === que && this.v.t - L.at(-1).t < sep)) L.push({ q: que, t: r1(this.v.t), x: Math.round(a.x), h: r1(a.alturaRuedas) }); }
   atras(t) { const v = this.v; if (!v) return; this.v.atras++; v.vuelta = 0; v.m.length = Math.min(v.m.length, Math.ceil(t / 0.25)); v.t = t; } // el choque borra lo que vino después
+  salto() { this.v?.saltos.push(this.v.m.length); if (this.v) this.v.vuelta = 0; } // el avión cambió de lugar: la línea no une esos dos puntos
   sellar(id) { if (this.sellos[id]) return; this.sellos[id] = Date.now(); this.v?.nuevos.push(id); this.alSellar?.(SELLOS.find((s) => s.id === id)); }
   cerrar(a, ap, n) {
     const v = this.v; if (!v) return null; this.v = null; const p = PISTA(a.x), c = v.ctx, L = v.m, k = Math.max(1, L.length / 70), linea = []; for (let i = 0; i < L.length; i += k) linea.push(L[Math.floor(i)][0], Math.round(L[Math.floor(i)][1])); if (L.length) linea.push(L.at(-1)[0], Math.round(L.at(-1)[1]));
     this.v = v; if (p && !a.roto.tren && !a.roto.helice) { this.sellar('solo'); if (Math.abs(ap.vs) < 1) this.sellar('pluma'); if (p !== PISTAS[0]) this.sellar('condor'); if (c.cae) this.sellar('agua'); if (c.noche) this.sellar('noche'); if (a.kW < 5) this.sellar('planeo'); } this.v = null;
     this.n++; this.seg += v.t; this.mejor = Math.max(this.mejor, n); const far = Math.max(...L.map((q) => Math.abs(q[0] - 900))); const fx = L.find((q) => Math.abs(q[0] - 900) === far); if (fx && (!this.lejos || far > Math.abs(this.lejos - 900))) this.lejos = fx[0];
     const f = { n: this.n, f: Date.now(), de: v.de, a: NOMBRE(a.x), seg: Math.round(v.t), alto: Math.round(v.alto), veloz: Math.round(v.veloz * 3.6), g: r1(v.g), km: r1(v.dist / 1000), nafta: Math.round(a.d.capacidadCombustible ? (1 - a.combustible / a.d.capacidadCombustible) * 100 : 0), nota: n, vs: r1(Math.abs(ap.vs)), vt: Math.round(ap.v * 3.6), reb: ap.rebotes, atras: v.atras, l: linea, s: v.nuevos, m: this.anotacion(v, a, ap, p) };
-    this.vuelos.push(f); this.vuelos = this.vuelos.slice(-40); if (!leer(PRIMERO)) poner(PRIMERO, { f: f.f, de: v.de, paso: 0.25, m: v.m, peor: v.peor, atras: v.atras, clima: c.clima, tiempo: c.tiempo, hora: c.hora, toque: { vs: r1(ap.vs), v: r1(ap.v), x: Math.round(ap.x), reb: ap.rebotes } }); this.guardar(); return f;
+    this.vuelos.push(f); this.vuelos = this.vuelos.slice(-40); if (!leer(PRIMERO)) poner(PRIMERO, { f: f.f, de: v.de, paso: 0.25, m: v.m, peor: v.peor, atras: v.atras, saltos: v.saltos, clima: c.clima, tiempo: c.tiempo, hora: c.hora, toque: { vs: r1(ap.vs), v: r1(ap.v), x: Math.round(ap.x), reb: ap.rebotes } }); this.guardar(); return f;
   }
   // Lo que el mecánico escribe al pie: mira el avión, no a vos. No repite una frase hasta gastar las otras
   anotacion(v, a, ap, p) {

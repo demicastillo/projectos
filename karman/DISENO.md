@@ -30,7 +30,7 @@ Juego de vuelo para el teléfono, acostado y con los dos pulgares. Se ve de cost
 
 ## Nitidez
 
-La tecla "Imagen" de la radio tiene tres posiciones. **Sola:** arranca en la nitidez que ya andaba fluida y sube de a poco hasta la del teléfono si aguanta 60 cuadros. **Nítida:** la del teléfono desde el principio. **Fluida:** prioriza la velocidad.
+La tecla "Imagen" de la radio tiene tres posiciones. **Automática:** arranca en la nitidez que ya andaba fluida y sube de a poco hasta la del teléfono si aguanta 60 cuadros. **Nítida:** la del teléfono desde el principio. **Fluida:** prioriza la velocidad.
 
 ## Etapas
 

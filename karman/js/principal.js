@@ -3,16 +3,16 @@ import { Controles } from './controles.js';
 import { Instrumentos } from './instrumentos.js';
 import { Sonido } from './sonido.js';
 import { Voces, Radio } from './radio.js';
-import { Bitacora, Memoria } from './bitacora.js';
+import { Bitacora, Memoria, SELLOS } from './bitacora.js';
 import { Papeles, ESTACIONES } from './papeles.js';
 import { Hangar, cargarHangar, EN_MUNDO } from './hangar.js';
-import { Guia, objetivo, consejoFinal, nota, CONSEJOS, dedoDe } from './guia.js';
+import { Guia, objetivo, consejoFinal, nota, CONSEJOS, dedoDe, sePaso } from './guia.js';
 import { Avion, PASO } from './fisica/avion.js';
 import { MediaVuelta, puedeGirar } from './fisica/maniobras.js';
 import { P51D } from './fisica/p51d.js';
 import { Viento, CLIMAS } from './fisica/viento.js';
 import { HORAS, TIEMPOS } from './mundo/cielo.js';
-import { pisoFisico, suelo, superficie } from './mundo/relieve.js';
+import { PISTAS, pisoFisico, suelo, superficie } from './mundo/relieve.js';
 import { VISTAS } from './camara.js';
 
 const $ = (s) => document.querySelector(s), raiz = $('#juego'), tab = $('#tablero'), aviso = $('#aviso'), alertas = $('#alertas'), vision = $('#vision'), telon = $('#telon');
@@ -36,15 +36,19 @@ function decir(x, seg = 3) { nTxt = x; tAviso = seg; }
 function pantallaA(p) { pantalla = p; raiz.dataset.pantalla = p; tab.hidden = !(p === 'vuelo' || p === 'fin'); $('#cartel').hidden = true; $('#hangar').hidden = p !== 'hangar'; ctl.activo = p === 'vuelo'; son.adentro = p === 'hangar'; if (!tab.hidden) ins.medir(); }
 function barra(v) { $('#carga .barra i').style.transform = `scaleX(${v})`; }
 
+// El primer vuelo es siempre de tarde y despejado; los demás, con lo que diga la pizarra
+let cieloDe = '';
+function cielo(h, q) { const k = h + q; if (k === cieloDe) return; cieloDe = k; esc.ponerHora(HORAS[h], TIEMPOS[q]); }
+
 // ————— Salir a volar —————
 async function volar(m) {
   if (ocupado) return; ocupado = true; modo = m; son.arrancar(); telon.classList.add('puesto'); if (matchMedia('(pointer:coarse)').matches) { try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { /* algunos teléfonos no dejan */ } }
-  await espera(300); if (han.adentro) han.salir(); radio.apagar(); const s = m === 'guia' ? 'pista' : op.salida, clima = m === 'guia' && op.clima === 'ventoso' ? 'brisa' : op.clima; viento = new Viento(CLIMAS[clima]); a.e.viento = viento; a.asistido = op.manejo === 'asistido' || m === 'guia'; ctl.invertida = op.palanca === 'directa';
+  await espera(300); if (han.adentro) han.salir(); radio.apagar(); const hora = m === 'guia' ? 'tarde' : op.hora, tiempo = m === 'guia' ? 'despejado' : op.tiempo; cielo(hora, tiempo); const s = m === 'guia' ? 'pista' : op.salida, clima = m === 'guia' && op.clima === 'ventoso' ? 'brisa' : op.clima; viento = new Viento(CLIMAS[clima]); a.e.viento = viento; a.asistido = op.manejo === 'asistido' || m === 'guia'; ctl.invertida = op.palanca === 'directa';
   esc.limpiar(); vuelta = null; ap = null; quieto = 0; finT = null; puntoChoque = null; tVuelo = 0; guia = m === 'guia' ? new Guia(textosPalanca()) : null; const nafta = m === 'guia' ? 1 : op.nafta;
   if (s === 'pista' || s === 'condor') { a.reiniciar({ x: s === 'pista' ? 60 : 24060, combustible: nafta }); Object.assign(a.mando, { acelerador: 0, cabeceo: 0, freno: 1, flaps: 0, tren: 1 }); ctl.poner(0); }
   else if (s === 'aire') { a.reiniciar({ x: 3000, y: 900, v: 115, tren: 0, acelerador: 0.6, combustible: nafta }); Object.assign(a.mando, { acelerador: 0.6, cabeceo: 0, freno: 0, flaps: 0, tren: 0 }); ctl.poner(0.6); }
   else { a.reiniciar({ x: -4400, y: 246, v: 56, gama: -0.052, tren: 1, flaps: 50, acelerador: 0.3, combustible: Math.min(0.5, nafta) }); Object.assign(a.mando, { acelerador: 0.3, cabeceo: 0, freno: 0, flaps: 2, tren: 1 }); ctl.poner(0.3); }
-  a.mando.emergencia = false; a.eventos.length = 0; esc.camara.lado = 1; await esc.preparar(a); pantallaA('vuelo'); mem.limpiar(); bit.empezar(a, { salida: s, cae: esc.cielo.tiempo.cae, noche: !!esc.cielo.hora.noche, clima, tiempo: op.tiempo, hora: op.hora });
+  a.mando.emergencia = false; a.eventos.length = 0; esc.camara.lado = 1; await esc.preparar(a); pantallaA('vuelo'); mem.limpiar(); bit.empezar(a, { salida: s, cae: esc.cielo.tiempo.cae, noche: !!esc.cielo.hora.noche, clima, tiempo, hora });
   voces.vuelo(); Object.assign(rad, { paso: -1, final: 0, reves: 0 }); if (!guia && s === 'pista') voces.decir('torre', esc.cielo.tiempo.mojado > 0.5 ? 'mojada' : bit.n % 2 ? 'libre' : 'despegar', { vence: 8 });
   decir(s === 'final' ? 'Seguí la línea celeste hasta la pista' : s === 'aire' ? 'El avión es tuyo' : m === 'guia' ? '' : 'Pulgar izquierdo arriba: motor a fondo', 4); resto = 0; telon.classList.remove('puesto'); ocupado = false;
 }
@@ -54,10 +58,11 @@ const SITIOS = [['avion', 'Volar', [0.75, 0.95, 0.1], -2], ['libreta', 'Libreta'
 const ROTULO = { libreta: '', mapa: '', avion: '', radio: '', banco: 'Elegí un tarro' };
 async function hangar(foco = 'general') {
   telon.classList.add('puesto'); await espera(300); esc.limpiar(); voces.callar(); a.reiniciar({ x: EN_MUNDO.x }); a.mando.freno = 1; a.mando.acelerador = 0; a.eventos.length = 0; ctl.poner(0); guia = vuelta = null; finT = null; puntoChoque = null; pap.todo(); han.entrar(a);
-  han.foco = foco; han.desde = null; han.pose = han.copia(han.P[foco]); pantallaA('hangar'); await esc.preparar(a); ir(foco, true); telon.classList.remove('puesto');
+  cielo(op.hora, op.tiempo); han.iluminar(); han.foco = foco; han.desde = null; han.pose = han.copia(han.P[foco]); pantallaA('hangar'); await esc.preparar(a); ir(foco, true); telon.classList.remove('puesto');
 }
 function ir(k, ya = false) {
-  if (!ya) { if (!han.quieta && han.foco === k) return; han.ir(k); son.clic(); } raiz.dataset.foco = k; $('#b-volver').hidden = k === 'general'; $('#rotulo').textContent = ROTULO[k] || ''; if (k === 'libreta') pap.libreta(); if (k === 'avion') pap.pizarra(); toques(); if (k === 'general') tarjetas();
+  if (k === 'avion' && !ya && !bit.sellos.solo) { son.clic(); return volar('guia'); } // sin un aterrizaje hecho, la pizarra es un trámite
+  if (!ya) { if (!han.quieta && han.foco === k) return; han.ir(k); son.clic(); } raiz.dataset.foco = k; $('#b-volver').hidden = k === 'general'; $('#rotulo').textContent = ROTULO[k] || ''; if (k === 'libreta') { pap.pagina = 0; pap.libreta(); } if (k === 'avion') pap.pizarra(); toques(); if (k === 'general') tarjetas();
 }
 function tarjetas() {
   const c = $('#tarjetas'); if (!c.children.length) for (const [k, n, , g] of SITIOS) { const b = document.createElement('button'), s = document.createElement('span'); b.dataset.ir = k; s.textContent = n; s.style.setProperty('--g', g + 'deg'); b.append(s); b.onclick = () => { son.arrancar(); ir(k); }; c.append(b); }
@@ -75,7 +80,7 @@ function pintura(dt) {
   if (!pintando) return; const q = pintando, antes = q.t; q.t += dt; if (antes < 0 && q.t >= 0) son.soplete(1.9); const X = 6 - Math.max(0, q.t) / 1.9 * 12; esc.pint.uFrente.value = X; if (q.t > 2.4) { pintando = null; esc.pintar(pap.pinturas[q.i].c); han.iluminar(); if (raiz.dataset.foco === 'pintar') { han.ir('banco', 0.8); raiz.dataset.foco = 'banco'; } }
 }
 function cambio(k) {
-  bit.guardar(); if (['hora', 'tiempo'].includes(k)) { son.tiza(); requestAnimationFrame(() => { esc.ponerHora(HORAS[op.hora], TIEMPOS[op.tiempo]); han.iluminar(); }); } else if (k === 'clima') { son.tiza(); viento = a.e.viento = new Viento(CLIMAS[op.clima]); } else if (k === 'nafta' || k === 'manejo') son.tiza(); else son.clic();
+  bit.guardar(); if (['hora', 'tiempo'].includes(k)) { son.tiza(); requestAnimationFrame(() => { cielo(op.hora, op.tiempo); han.iluminar(); }); } else if (k === 'clima') { son.tiza(); viento = a.e.viento = new Viento(CLIMAS[op.clima]); } else if (k === 'nafta' || k === 'manejo') son.tiza(); else son.clic();
   if (k === 'sonido') { son.apagado = !op.sonido; son.silenciar(false); } if (k === 'musica') son.musicaSi = !!op.musica; if (k === 'imagen') { delete op.escala; imagen(); } if (k === 'palanca') ctl.invertida = op.palanca === 'directa'; toques();
 }
 function mandosHangar() {
@@ -96,12 +101,12 @@ function cartel(titulo, texto, hojas, botones) {
   $('#c-botones').replaceChildren(...botones.map(([nombre, f], i) => { const b = document.createElement('button'); b.textContent = nombre; if (!i) b.className = 'principal'; b.onclick = () => { son.clic(); f(); }; return b; })); $('#cartel').hidden = false; tab.hidden = true;
 }
 const repetir = () => volar(modo);
-function pausa() { if (pantalla === 'vuelo' && !ocupado) { pantalla = 'pausa'; ctl.activo = false; voces.callar(); son.silenciar(true); cartel('Pausa', '', [], [['Seguir', seguir], ['Empezar de nuevo', () => { son.silenciar(false); repetir(); }], [$('#medidor').hidden ? 'Ver fluidez' : 'Ocultar fluidez', () => { $('#medidor').hidden = !$('#medidor').hidden; seguir(); }], ['Al hangar', () => { son.silenciar(false); hangar(); }]]); } else if (pantalla === 'pausa') seguir(); }
+function pausa() { if (pantalla === 'vuelo' && !ocupado) { pantalla = 'pausa'; ctl.activo = false; voces.callar(); son.silenciar(true); cartel('Pausa', '', [], [['Seguir', seguir], ['Empezar de nuevo', () => { son.silenciar(false); repetir(); }], [op.palanca === 'directa' ? 'Palanca: arriba sube' : 'Palanca: abajo sube', () => { op.palanca = op.palanca === 'directa' ? 'avion' : 'directa'; ctl.invertida = op.palanca === 'directa'; if (guia) guia.txt = textosPalanca(); bit.guardar(); pap.teclas(); pantalla = 'vuelo'; pausa(); }], ['Al hangar', () => { son.silenciar(false); hangar(); }]]); } else if (pantalla === 'pausa') seguir(); }
 function seguir() { son.silenciar(false); son.c?.resume?.(); $('#cartel').hidden = true; tab.hidden = false; pantalla = 'vuelo'; ctl.activo = true; }
 
 function accion(que, v) {
   if (que === 'pausa') return pantalla === 'vuelo' || pantalla === 'pausa' ? pausa() : undefined; if (que === 'medidor') { $('#medidor').hidden = !$('#medidor').hidden; return; } if (pantalla !== 'vuelo' || a.estrellado) return; const m = a.mando; son.clic();
-  if (que === 'camara') { esc.camara.vista = (esc.camara.vista + 1) % VISTAS.length; decir('Cámara: ' + VISTAS[esc.camara.vista].nombre.toLowerCase(), 1.5); }
+  if (que === 'camara') { esc.camara.vista = (esc.camara.vista + 1) % VISTAS.length; if (guia) guia.miro = true; decir('Cámara: ' + VISTAS[esc.camara.vista].nombre.toLowerCase(), 1.5); }
   else if (que === 'tren') { if (a.enSuelo && m.tren) return decir('El tren se guarda recién en el aire'); if (a.roto.tren) return decir('El tren está roto'); if (!m.tren && a.ias > a.d.vTren * 1.5) return decir('Muy rápido para bajar el tren: bajá de 410 km/h'); m.tren = m.tren ? 0 : 1; }
   else if (que === 'flaps') { const f = v === 'mas' ? Math.min(2, m.flaps + 1) : v === 'menos' ? Math.max(0, m.flaps - 1) : v; const tope = f === 2 ? a.d.vFlaps[1] * 1.15 : a.d.vFlaps[0]; if (f > m.flaps && a.ias > tope && a.asistido) return decir(f === 2 ? 'Muy rápido para 50: bajá de 305 km/h' : 'Muy rápido para sacar flaps'); m.flaps = f; }
   else if (que === 'tonel') { if (vuelta) return; if (a.enSuelo || a.altura < 45) return decir('Para girar panza arriba necesitás más altura'); a.medioTonel(); }
@@ -130,17 +135,31 @@ function choque(e) {
 
 function reglas(dt) {
   tVuelo += dt; const m = a.mando; ctl.leer(dt); bit.paso(a, dt); mem.paso(a, dt, () => ({ guia: guia && [guia.e, guia.t], ap: ap && { ...ap }, t: tVuelo, v: bit.v?.t || 0 }));
-  if (vuelta) { if (ctl.tocaPalanca) { vuelta.terminar(); vuelta = null; ctl.poner(m.acelerador); decir('Mando tuyo', 1.5); } else if (vuelta.fin) { vuelta = null; ctl.poner(m.acelerador); } }
+  if (vuelta) { if (!ctl.tocaPalanca) vuelta.libre = true; if (ctl.tocaPalanca && vuelta.libre) { vuelta.terminar(); vuelta = null; ctl.poner(m.acelerador); decir('Mando tuyo', 1.5); } else if (vuelta.fin) { vuelta = null; ctl.poner(m.acelerador); } }
   if (!vuelta) { m.acelerador = ctl.gases; m.emergencia = ctl.emergencia; m.cabeceo = ctl.cabeceo; } if (a.enSuelo && m.acelerador > 0.12) a._estacionado = false; m.freno = ctl.frenando ? 1 : a.enSuelo && Math.abs(a.vx) < 0.6 && m.acelerador < 0.12 ? 1 : 0;
+  if (guia && guia.e >= 8 && guia.e <= 11 && !vuelta && finT === null && !a.estrellado && !ocupado && sePaso(a, PISTAS[0])) otraVuelta();
   // Fin del vuelo: detenido después de haber aterrizado
   if (ap && a.enSuelo && Math.abs(a.vx) < 0.7) { quieto += dt; if (quieto > 1.1 && finT === null) { finT = 0.01; } } else quieto = 0;
   if (!ap && a.roto.helice && a.enSuelo && Math.abs(a.vx) < 0.7 && finT === null) finT = 1.5;
   if (finT !== null) { finT -= dt; if (finT <= 0) terminar(); }
 }
+// Lo que falta estampar en la libreta, a un toque de distancia
+const RETOS = {
+  noche: { b: 'Aterrizar de noche', o: { hora: 'noche', salida: 'pista' }, d: 'Las luces de la pista te guían a la vuelta' }, rulo: { b: 'Hacer un rulo', o: { salida: 'aire' }, d: 'Motor a fondo y tirá hasta dar la vuelta entera' }, agua: { b: 'Aterrizar con lluvia', o: { tiempo: 'lluvia', salida: 'aire' }, d: 'Pista mojada: frená antes' },
+  condor: { b: 'Ir a El Cóndor', o: { salida: 'aire' }, d: 'El Cóndor queda derecho, a 21 km' }, setec: { b: 'Pasar los 700 km/h', o: { salida: 'aire' }, d: 'Ganá altura y picá con motor a fondo' }, pluma: { b: 'Que ni se sienta', o: { salida: 'final' }, d: 'Tocá a menos de 1 m/s' }, planeo: { b: 'Aterrizar sin motor', o: { salida: 'aire' }, d: 'Motor al mínimo hasta la pista' }, techo: { b: 'Subir a 8.000 metros', o: { salida: 'aire' }, d: 'Subí suave: arriba el aire sostiene menos' },
+};
+const proximo = () => Object.keys(RETOS).map((id) => SELLOS.find((s) => s.id === id)).find((s) => s && !bit.sellos[s.id] && s.id !== ultReto) || null; let ultReto = '';
+async function reto(id) { ultReto = id; Object.assign(op, { hora: op.hora === 'noche' ? 'tarde' : op.hora, tiempo: 'despejado', nafta: 1 }, RETOS[id].o); bit.guardar(); pap.todo(); await volar('libre'); decir(RETOS[id].d, 6); }
+// Otra vuelta: el instructor la da por vos y te deja de nuevo frente a la pista
+async function otraVuelta() {
+  ocupado = true; ctl.activo = false; decir('Te pasaste. Damos otra vuelta', 3); telon.classList.add('puesto'); await espera(med.manual ? 20 : 700); if (pantalla !== 'vuelo') { ocupado = false; telon.classList.remove('puesto'); return; }
+  const seg = a.combustible, s = Math.sign(a.vx) || 1, p = PISTAS[0], x = s < 0 ? p.x0 - 4400 : p.x1 + 4400; a.reiniciar({ x, y: 246, v: 56, gama: -0.052, tren: 1, flaps: 50, acelerador: 0.3, sentido: -s }); a.combustible = seg; Object.assign(a.mando, { acelerador: 0.3, cabeceo: 0, freno: 0, flaps: 2, tren: 1, emergencia: false }); ctl.poner(0.3); ctl.tactil = ctl.crudo = 0; a.eventos.length = 0; vuelta = null; ap = null; guia.e = 10; guia.t = 0; mem.limpiar(); bit.salto(); esc.camara.lado = 1; await esc.preparar(a); telon.classList.remove('puesto'); ctl.activo = true; ocupado = false; decir('Otra vuelta. Seguí la línea celeste', 4);
+}
 function terminar() {
   if (a.estrellado || (!ap && a.roto.helice)) return volverAtras();
-  finT = 1e9; pantalla = 'fin'; ctl.activo = false; voces.callar(); const n = nota(ap, a), mejor = bit.mejor, f = bit.cerrar(a, ap, n.n); pap.pagina = 1; pap.libreta(); if (f.s.length) setTimeout(() => son.sello(), 350); else son.hoja(); if (guia) voces.decir('meca', 'bueno', { vence: 9 });
-  cartel(n.titulo, f.nota > mejor && mejor ? 'Tu mejor nota hasta ahora.' : n.texto, [pap.hojas.pagI.l, pap.hojas.pagD.l], [[modo === 'guia' ? 'Salir solo' : 'Otra vez', () => { if (modo === 'guia') { op.salida = 'pista'; volar('libre'); } else repetir(); }], ['Al hangar', () => hangar()]]);
+  finT = 1e9; pantalla = 'fin'; ctl.activo = false; voces.callar(); const n = nota(ap, a), mejor = bit.mejor, f = bit.cerrar(a, ap, n.n); pap.pagina = 1; pap.libreta(); if (f.s.length) setTimeout(() => son.sello(), 350); else son.hoja(); const q = proximo(); if (guia) voces.decir('meca', 'bueno', { vence: 9 });
+  cartel(n.titulo, f.nota > mejor && mejor ? 'Tu mejor nota hasta ahora.' : n.texto, [pap.hojas.pagI.l, pap.hojas.pagD.l], [...(q ? [[RETOS[q.id].b, () => reto(q.id)]] : []), [modo === 'guia' ? 'Salir sin instructor' : 'Otra vez', () => { if (modo === 'guia') { op.salida = 'pista'; volar('libre'); } else repetir(); }], ['Al hangar', () => hangar()]]);
+  for (const h of [pap.hojas.pagI, pap.hojas.pagD]) h.l.onclick = (e) => h.en(e.offsetX / h.l.clientWidth, e.offsetY / h.l.clientHeight)?.f();
 }
 // Estrellarse no termina nada: el vuelo vuelve unos segundos atrás
 async function volverAtras() {
@@ -171,11 +190,13 @@ function pintarAlertas() {
   } if (a.temperatura > 114) L.push(['Motor caliente: bajá la potencia']); if (a.combustible < a.d.capacidadCombustible * 0.1) L.push(['Poca nafta']); if ((a.nz ?? 1) > 6) L.push(['Muchas G']);
   const k = JSON.stringify(L); if (k !== alAnt) { alAnt = k; alertas.replaceChildren(...L.slice(0, 3).map(([x, g]) => { const b = document.createElement('b'); b.textContent = x; if (g) b.className = 'grave'; return b; })); }
 }
-let sugAnt = null, trenAnt = '', fAnt = -1, vAnt = '';
+const fijo = { x: '', b: null, t: 0, e: -1 }; let sugAnt = null, trenAnt = '', fAnt = -1, vAnt = '';
 function interfaz(dt) {
   ctl.pintar(); ins.actualizar(a, dt, objetivo(a, guia)); pintarAlertas(); if (pantalla === 'vuelo') hablan(dt); let texto = '', bot = null; tAviso -= dt;
   if (guia && !a.estrellado) { const g = guia.paso(a, dt, !!vuelta); texto = g.texto; bot = g.boton || null; } else if (!a.estrellado && a.asistido && a.mando.tren && !a.enSuelo && a.vy < -0.5 && !guia) { const o = objetivo(a), d = Math.abs((o.x0 + o.x1) / 2 - a.x); if (d < 5200 && tVuelo > 4) texto = consejoFinal(a, o, textosPalanca().tirar); } else if (ap && a.enSuelo && Math.abs(a.vx) > 5) texto = a.mando.acelerador > 0.1 ? 'Motor al mínimo' : 'Mantené apretado el freno';
-  if (tAviso > 0 && nTxt) texto = nTxt; if (aviso._t !== texto) { aviso._t = texto; aviso.textContent = texto; } if (bot !== sugAnt) { document.querySelectorAll('.sugerido').forEach((e) => e.classList.remove('sugerido')); if (bot) $(bot)?.classList.add('sugerido'); sugAnt = bot; } contexto(bot);
+  if (tAviso > 0 && nTxt) texto = nTxt; else if (texto && fijo.x && texto !== fijo.x && fijo.t > 0 && fijo.e === (guia ? guia.e : -1)) { texto = fijo.x; bot = fijo.b; } // que dé tiempo a leer
+  if (texto !== fijo.x) { fijo.x = texto; fijo.b = bot; fijo.t = 1.8; fijo.e = guia ? guia.e : -1; } fijo.t -= dt;
+  if (aviso._t !== texto) { aviso._t = texto; aviso.textContent = texto; } if (bot !== sugAnt) { document.querySelectorAll('.sugerido').forEach((e) => e.classList.remove('sugerido')); if (bot) $(bot)?.classList.add('sugerido'); sugAnt = bot; } contexto(bot);
   const tr = a.roto.tren ? 'rota' : a.tren > 0.98 ? 'abajo' : a.tren < 0.02 ? '' : 'moviendo'; if (tr !== trenAnt) { trenAnt = tr; $('#b-tren .luz').className = 'luz ' + tr; } if (a.mando.flaps !== fAnt) { fAnt = a.mando.flaps; document.querySelectorAll('#b-flaps button').forEach((b, i) => b.classList.toggle('activo', i === fAnt)); }
   $('#b-vuelta').classList.toggle('activo', !!vuelta); $('#b-freno').classList.toggle('activo', ctl.frenando);
   const vv = lim(1 - (a.vision ?? 1), 0, 1), kv = (a.desmayado ? 1 : vv).toFixed(2) + (a.rojo > 0.05 ? 'r' : ''); if (kv !== vAnt) { vAnt = kv; vision.style.opacity = parseFloat(kv); vision.classList.toggle('rojo', a.rojo > 0.05); }
@@ -222,7 +243,7 @@ async function iniciar() {
     ctl = new Controles(raiz, accion); medidas(); son.apagado = !op.sonido; son.musicaSi = !!op.musica; ctl.invertida = op.palanca === 'directa'; son.alArrancar = () => voces.cargar(); let n = 0; const av = () => barra(0.5 + ++n * 0.05);
     pap = new Papeles(bit, { suelo, volar, cambio, hoja: () => son.hoja() }); const [tex, dat] = await Promise.all([cargarTexturas((v) => barra(v * 0.5)), cargarHangar(av), pap.cargar(), document.fonts?.load?.('700 20px B612').catch(() => {})]); $('#carga-texto').textContent = 'Corriendo el portón'; await espera(30);
     try { esc = new Escena($('#mundo'), tex, calidad); han = new Hangar(esc, dat, pap); } catch (e) { console.error(e); return fallo('Este navegador no puede mostrar gráficos 3D. Probá con Chrome o Safari actualizado.'); }
-    esc.ponerHora(HORAS[op.hora], TIEMPOS[op.tiempo]); esc.pintar((pap.pinturas[op.pintura] || pap.pinturas[0]).c); viento = new Viento(CLIMAS[op.clima]); a = new Avion(P51D, { suelo: pisoFisico, superficie, viento }); ins = new Instrumentos(P51D); a.reiniciar({ x: EN_MUNDO.x }); medidas(); imagen(); await esc.preparar(a, (v) => barra(0.7 + v * 0.3));
+    cielo(op.hora, op.tiempo); esc.pintar((pap.pinturas[op.pintura] || pap.pinturas[0]).c); viento = new Viento(CLIMAS[op.clima]); a = new Avion(P51D, { suelo: pisoFisico, superficie, viento }); ins = new Instrumentos(P51D); a.reiniciar({ x: EN_MUNDO.x }); medidas(); imagen(); await esc.preparar(a, (v) => barra(0.7 + v * 0.3));
     $('#mundo').addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallo('El teléfono cortó los gráficos. Recargá la página para seguir.'); pantalla = 'carga'; });
     addEventListener('resize', medidas); addEventListener('orientationchange', () => setTimeout(medidas, 300)); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (pantalla === 'vuelo') pausa(); son.silenciar(true); bit.guardar(); } else if (pantalla !== 'pausa') { son.silenciar(false); son.c?.resume?.(); } });
     mandosHangar(); await hangar(); window.karman = { get a() { return a; }, get esc() { return esc; }, get han() { return han; }, get pap() { return pap; }, ctl, son, voces, radio, med, bit, mem, op, volar, hangar, ir, pintar, cambio, simular, accion, get pantalla() { return pantalla; }, get guia() { return guia; }, get vuelta() { return vuelta; }, get ocupado() { return ocupado; } }; requestAnimationFrame(cuadro);

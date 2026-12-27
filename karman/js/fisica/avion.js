@@ -320,7 +320,7 @@ export class Avion {
 
     // Aire / tierra
     if (contacto) {
-      if (!this.enSuelo && this.tiempoEnAire > 1.2) this.eventos.push({ tipo: 'toque', vs: this._vsPrev, v: Math.abs(this.vx), cabeceo: this.cabeceo, x: this.x });
+      if (!this.enSuelo && this.tiempoEnAire > 1.2) this.eventos.push({ tipo: 'toque', vs: this._vsPrev ?? this.vy, v: Math.abs(this.vx), cabeceo: this.cabeceo, x: this.x });
       this.enSuelo = true; this.tiempoEnAire = 0;
     } else {
       this.tiempoEnAire += dt;
