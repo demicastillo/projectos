@@ -15,5 +15,5 @@ export class Hoja {
 // Una fila de opciones: nombre a la izquierda, botoncitos a la derecha
 export const fila = (nombre, ops, valor, poner) => h('div', { class: 'fila' }, h('b', {}, nombre), h('div', { class: 'ops' }, ops.map(([v, t]) => h('button', { class: v === valor ? 'activo' : '', 'aria-pressed': v === valor, on: () => poner(v) }, t))));
 export const boton = (t, f, rojo, no) => h('button', { class: 'bot' + (rojo ? ' rojo' : ''), on: f, disabled: no }, t);
-export const lista = (L) => h('div', { class: 'lista' }, L.map((x) => h('button', { class: [x.cerrado && 'cerrado', x.elegido && 'elegido'].filter(Boolean).join(' '), on: x.f }, h('b', {}, x.n), x.nota ? h('em', {}, x.nota) : h('i'), x.d ? h('span', {}, x.d) : null)));
+export const lista = (L) => h('div', { class: 'lista' }, L.map((x) => h('button', { class: [x.cerrado && 'cerrado', x.elegido && 'elegido', x.dib && 'dib'].filter(Boolean).join(' '), on: x.f }, x.dib || null, h('b', {}, x.n), x.nota ? h('em', { class: x.sello ? 'sello' : '' }, x.nota) : h('i'), x.d ? h('span', {}, x.d) : null)));
 export const tabla = (F) => h('table', {}, h('tbody', {}, F.map(([k, v]) => h('tr', {}, h('td', {}, k), h('td', {}, v)))));

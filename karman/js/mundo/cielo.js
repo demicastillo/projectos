@@ -63,7 +63,7 @@ export function instalarAire() {
   C.fog_pars_vertex = `#ifdef USE_FOG\n${GLSL_AIRE}\nvarying vec3 vAireT; varying vec3 vAireL; varying float vLejos;\n#endif`;
   C.fog_vertex = `#ifdef USE_FOG\n aireEntre((vec4(mvPosition.xyz, 0.) * viewMatrix).xyz, cameraPosition.y, vAireT, vAireL); vLejos = length(mvPosition.xyz);\n#endif`;
   C.fog_pars_fragment = `#ifdef USE_FOG\n varying vec3 vAireT; varying vec3 vAireL; varying float vLejos; uniform float uAlto;\n#endif`;
-  C.opaque_fragment += `\n#ifdef USE_FOG\n if (uAlto > .001 && vLejos > 2500. && uAlto > fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453)) discard;\n gl_FragColor.rgb = gl_FragColor.rgb * vAireT + vAireL;\n#endif\n`;
+  C.opaque_fragment += `\n#ifdef USE_FOG\n if (uAlto > .001 && vLejos > 2500.) { if (uAlto > .995) discard; gl_FragColor.a *= 1. - uAlto; }\n gl_FragColor.rgb = gl_FragColor.rgb * vAireT + vAireL;\n#endif\n`;
   C.fog_fragment = '';
 }
 // Engancha los datos del aire a un material y permite tocar su código.
@@ -129,7 +129,7 @@ export class Cielo {
             float br = pow(h, 60.) * 7. + step(.80, h) * .12; c += vec3(.8 + .3 * h2, .92, 1.15 - .3 * h2) * br * smoothstep(.13, .0, length(q)) * uNoche * smoothstep(.0, .25, d.y) * (1. - uNublado);
             float vl = exp(-pow((d.y - .55 - d.x * .55) * 4.5, 2.)); c += vec3(.030, .034, .045) * vl * texture2D(tRuido, d.xy * 1.4).r * uNoche * (1. - uNublado);
           }
-          float ya = cameraPosition.y; if (ya > 1500.) { float k = max(smoothstep(9000., 26000., ya), smoothstep(1500., 4000., ya) * smoothstep(.004, -.012, d.y)); if (k > 0.) { vec3 p = colorPlaneta(d, cameraPosition, uSol) * mix(vec3(1.), vec3(.055, .082, .135), uNoche); float lu = dot(p, vec3(.3, .5, .2)); if (ya > 20000. && lu < .5) { float b = (6.36 + ya * 1e-6) * d.y, tap = b < 0. && b * b > ya * 1e-6 * (12.72 + ya * 1e-6) ? 0. : 1.; p += estrellas(vec3(d.x * cos(uGiro / 6.36) + d.y * sin(uGiro / 6.36), d.y * cos(uGiro / 6.36) - d.x * sin(uGiro / 6.36), d.z)) * smoothstep(25000., 90000., ya) * tap * exp(-lu * 9.) * .8; } c = mix(c, p, k); } }
+          float ya = cameraPosition.y; if (ya > 1500.) { float k = max(smoothstep(9000., 26000., ya), smoothstep(1500., 4000., ya) * smoothstep(.004, -.012, d.y)); if (k > 0.) { vec3 p = colorPlaneta(d, cameraPosition, uSol) * mix(vec3(1.), vec3(.055, .082, .135), uNoche); float lu = dot(p, vec3(.3, .5, .2)); if (ya > 20000. && lu < .5) { float b = (6.36 + ya * 1e-6) * d.y, tap = b < 0. && b * b > ya * 1e-6 * (12.72 + ya * 1e-6) ? 0. : 1.; p += estrellas(vec3(d.x * cos(uGiro / 6.36) + d.y * sin(uGiro / 6.36), d.y * cos(uGiro / 6.36) - d.x * sin(uGiro / 6.36), d.z)) * smoothstep(25000., 90000., ya) * tap * exp(-lu * 9.) * .8; } p = mix(p, colorCielo(normalize(vec3(d.x, .012, d.z))), smoothstep(-.17, -.05, d.y) * (1. - smoothstep(.0, .02, d.y)) * (1. - smoothstep(9000., 24000., ya))); c = mix(c, p, k); } }
           float disco = mix(smoothstep(.99994, .99997, m), smoothstep(.99990, .99993, m) * .10, uNoche) * (1. - uNublado);
           c += uColSol * (disco * 60. + .10 * pow(max(m, 0.), 350.) + .018 * pow(max(m, 0.), 28.));
           gl_FragColor = vec4(c, 1.);

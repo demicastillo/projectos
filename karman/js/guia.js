@@ -11,9 +11,9 @@ export function objetivo(a, fija) {
 }
 // Consejo de aproximación: compara con la senda de 3 grados
 export function consejoFinal(a, p, tirar) {
-  const s = Math.sign(a.vx) || 1, toque = s > 0 ? p.x0 + 300 : p.x1 - 300, d = (toque - a.x) * s, h = a.alturaRuedas, v = a.ias, ideal = d * 0.0524; if (d < -250) return h > 3 ? 'Te pasaste: motor a fondo y probá de nuevo' : 'Dejalo apoyar';
+  const s = Math.sign(a.vx) || 1, toque = s > 0 ? p.x0 + 300 : p.x1 - 300, d = (toque - a.x) * s, Va = a.d.velocidades.aproximacion, sin = !a.kW && a.d.tipoMotor === 'ninguno', alas = a.d.flaps[2] > 0, h = a.alturaRuedas, v = a.ias, ideal = d * 0.0524; if (d < -250) return h > 3 ? 'Te pasaste: motor a fondo y probá de nuevo' : 'Dejalo apoyar';
   if (h < 12) return h > 5 ? 'Motor al mínimo' : `${tirar}, apenas, y dejalo apoyar`;
-  if (v < 47) return 'Muy lento: dale motor'; const gas = a.mando.acelerador > 0.08; if (h > ideal * 1.5 + 40) return gas ? 'Estás alto: motor al mínimo' : v > 72 ? 'Alto y rápido: nivelá un poco para frenar' : 'Estás alto: bajá un poco la nariz'; if (h < ideal * 0.6 - 8) return 'Estás bajo: dale motor y dejá de bajar'; if (v > 66) return gas ? 'Vas rápido: bajá el motor' : a.mando.flaps < 2 && v < 82 ? 'Vas rápido: poné flaps en 50' : 'Vas rápido: levantá apenas la nariz'; return 'Venís bien: seguí la línea celeste a 195 km/h';
+  if (v < Va * 0.87) return sin ? 'Muy lento: bajá la nariz' : 'Muy lento: dale motor'; const gas = a.mando.acelerador > 0.08; if (h > ideal * 1.5 + 40) return gas ? 'Estás alto: motor al mínimo' : v > Va * 1.33 ? 'Alto y rápido: nivelá un poco para frenar' : 'Estás alto: bajá un poco la nariz'; if (h < ideal * 0.6 - 8) return sin ? 'Estás bajo: dejá de bajar' : 'Estás bajo: dale motor y dejá de bajar'; if (v > Va * 1.22) return gas ? 'Vas rápido: bajá el motor' : alas && a.mando.flaps < 2 && v < Math.min(Va * 1.52, a.d.vFlaps[1]) ? `Vas rápido: poné flaps en ${a.d.flaps[2]}` : 'Vas rápido: levantá apenas la nariz'; return `Venís bien: seguí la línea celeste a ${Math.round(km(Va) / 5) * 5} km/h`;
 }
 
 export class Guia {

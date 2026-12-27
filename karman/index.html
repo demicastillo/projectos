@@ -23,6 +23,7 @@
     <div id="franja"><canvas id="perfil" role="img" aria-label="El terreno de costado, la pista y tu posición"></canvas><p id="aviso" role="status" aria-live="polite"></p></div>
     <div id="alertas" role="alert"></div>
     <div id="arriba">
+      <button id="b-apuro" aria-label="Apurar el viaje" aria-pressed="false" hidden>×4</button>
       <button id="b-camara" aria-label="Cambiar cámara"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-2.5h6L17 7h4v12H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
       <button id="b-pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
     </div>
@@ -38,6 +39,7 @@
       <button id="b-tonel" aria-label="Medio tonel: girar panza arriba"><svg viewBox="0 0 24 24"><path d="M3 9h18M3 15h18"/><path d="M18 5.5a8 8 0 0 0-12 0M6 5.5V2.6M6 5.5h3"/></svg><span>Medio tonel</span></button>
       <button id="b-vuelta" aria-label="Media vuelta"><svg viewBox="0 0 24 24"><path d="M4 19h10a5.5 5.5 0 0 0 0-11H6M9.5 4.5 6 8l3.5 3.5"/></svg><span>Media vuelta</span></button>
     </div>
+    <div id="visor" aria-hidden="true" hidden><i></i></div>
     <div id="flechas" aria-hidden="true"></div><i id="mira" aria-hidden="true" hidden></i><i id="adelanto" aria-hidden="true" hidden></i>
     <div id="centro">
       <p id="voz" aria-live="polite" hidden></p>

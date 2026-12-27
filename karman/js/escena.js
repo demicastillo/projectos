@@ -81,11 +81,17 @@ export class Escena {
     this.terreno.actualizar(C.c, C.c.position.y); this.terreno.colorAgua(amb); this.terreno.pasto.actualizar(C.c.position.x, a.altura, C.d);
     { const E = this.estacion; E.visible = Math.abs(C.c.position.x - E.position.x) < 4000; if (E.visible) { E.userData.copas.rotation.y += dt * (1 + Math.abs(viento)); if (Math.random() < dt * 7) this.part.echar('vapor', ...E.userData.chimenea, viento * .3, 1.4, 0, .7); } } this.nubes.actualizar(C.c, dt, amb, viento * 1.4); this.aero.actualizar(t, viento, a); this.vida.actualizar(dt, t, a, viento, amb);
     this.terreno.reflejar(this.r, this.s, C.c.position.x, [this.nubes.malla, this.part.o, this.lluvia.o, m.raiz, this.aero.g, this.vida.e, this.estelas[0].o, this.estelas[1].o]);
-    this.r.info.reset(); this.r.render(this.s, C.c);
+    this.r.info.reset(); this.r.render(this.s, C.c); if (this.visor) this.mirar(a);
+  }
+  // El visor de la máquina de fotos: lo que se ve derecho para abajo, en un recuadro
+  mirar(a) {
+    const V = this.visor, c = this.cV ||= new THREE.PerspectiveCamera(34, 1.4, 6, 60000), r = this.r, y = this.h - V.y - V.h; c.aspect = V.w / V.h; c.up.set(0, 0, -1); c.position.set(a.x, a.y - 4, 0); c.lookAt(a.x, a.y - 1000, -60 * a.altura / 1000 - 40); c.updateProjectionMatrix(); c.updateMatrixWorld(); c.near = 6;
+    const n = this.nubes.malla.visible; this.nubes.malla.visible = false; r.setScissorTest(true); r.setViewport(V.x, y, V.w, V.h); r.setScissor(V.x, y, V.w, V.h); r.render(this.s, c); r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h); this.nubes.malla.visible = n;
   }
   // Cámara libre: la usan los cohetes y las escenas. sujeto: {x, y, alto} para la sombra y las partículas
   libre(pos, mira, fov, suj, dt, viento, t, cerca = 0.5) {
-    U.uTiempo.value = t % 4000; U.uSoplo.value = viento; const c = this.camara.c; c.position.set(...pos); c.up.set(0, 1, 0); c.lookAt(...mira); c.aspect = this.w / this.h; c.fov = fov; c.near = cerca; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    U.uTiempo.value = t % 4000; U.uSoplo.value = viento; const c = this.camara.c; c.position.set(...pos); c.up.set(0, 1, 0); c.lookAt(...mira); c.aspect = this.w / this.h; c.fov = fov; // Lejos del sujeto y alto, el plano cercano se aleja: si no, el agua se cuela por el terreno
+    c.near = pos[1] > 400 ? Math.max(cerca, Math.min(30, (Math.hypot(pos[0] - suj.x, pos[1] - suj.y, pos[2]) - (suj.alto || 15)) * 0.4)) : cerca; c.updateProjectionMatrix(); c.updateMatrixWorld();
     this.cielo.actualizar(c.position.y); this.cielo.mezclar(c.position.y); const amb = this.cielo.colorAmbiente, a = suj.a || { x: suj.x, y: suj.y, z: 0, vx: 0, vy: 0, altura: 999, estrellado: true, d: {}, enSuelo: false }; this.modelo.raiz.visible = !!suj.a; this.estelas.forEach((e) => { e.o.visible = false; }); const L = this.cielo.luz, k = (suj.alto || 15) * 0.75; if (this.sombraK !== k) { this.sombraK = k; Object.assign(L.shadow.camera, { left: -k, right: k, top: k, bottom: -k }); L.shadow.camera.updateProjectionMatrix(); } this.vS ||= new THREE.Vector3(); this.vS.set(suj.x, suj.y, 0); this.cielo.seguir(this.vS, Math.min(400, Math.max(0, suj.y - suelo(suj.x)))); L.position.copy(this.vS).addScaledVector(U.uSol.value, k * 1.6 + 25);
     const bajo = c.position.y < 32000; this.terreno.lago.visible = bajo; this.nubes.malla.visible = c.position.y < 26000; this.part.actualizar(dt, c, amb, viento, suelo); this.cosas.actualizar(dt, t, a, c, viento); if (bajo) { this.lluvia.actualizar(dt, this.cielo.tiempo.cae, c, 26, 0, 0, viento, amb); this.terreno.actualizar(c, c.position.y); this.terreno.colorAgua(amb); this.terreno.pasto.actualizar(c.position.x, Math.max(0, c.position.y - suelo(c.position.x)), 40); this.nubes.actualizar(c, dt, amb, viento * 1.4); this.aero.actualizar(t, viento, a); this.vida.actualizar(dt, t, a, viento, amb); } for (const q of this.extra) q.actualizar(dt, c, amb, viento);
     this.r.info.reset(); this.r.render(this.s, c);

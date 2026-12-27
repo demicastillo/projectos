@@ -8,8 +8,9 @@ export class Camara {
     this.t += dt; if (this.fijo) return this.fija(a, suelo); if (this._f) { this._f = 0; this.tamano(this.c.aspect, 1); } const s = (k) => (inmediato ? 1 : 1 - Math.exp(-k * dt)), h = Math.max(0, a.altura - 1.6), v = a.va;
     const dir = Math.abs(a.vx) > 8 ? Math.sign(a.vx) : Math.cos(a.theta) >= 0 ? 1 : -1; this.lado += (dir - this.lado) * s(1.3);
     let d = (22 * this.talla + Math.min(60, v * 0.10) + Math.min(16, Math.abs(a.vy) * 0.2)) * VISTAS[this.vista].k * this.zoom;
-    // Cerca del piso la cámara se abre para que siempre se vea dónde está la pista
-    if (h < 130) d = Math.max(d, Math.min(105, 21 * this.talla + h * (a.tren > 0.5 || a.vy < -3 ? 1.35 : 0.8)));
+    // Al aterrizar la cámara se abre para que se vea dónde está la pista. En vuelo rasante se queda cerca
+    const fijo = a.d.trenFijo, baja = fijo ? a.va < (a.d.velocidades?.aproximacion || 30) * 1.25 && a.vy < -0.5 : a.tren > 0.5;
+    if (h < 130) d = Math.max(d, Math.min(105, 21 * this.talla + h * (baja ? 1.35 : a.vy < -6 ? 0.6 : 0.25)));
     this.d += (d - this.d) * s(1.1); d = this.d;
     const el = h < 6 ? 4.2 : lim(4.2 + h * 0.02, 4.2, 7.5); this.el += (el - this.el) * s(1);
     this.adel += (lim(a.vx * 0.05, -7, 7) / 7 - this.adel) * s(0.9);

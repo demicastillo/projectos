@@ -50,7 +50,7 @@ const pueblo = (J, X) => { for (let i = 0; i < 26; i++) { const x = X + (i - 13)
 export function grande(o) {
   const { X, kt, alto, para } = o; const B = BOMBAS.grande;
   return {
-    modo: 'bombardero', avion: 'lincoln', hora: o.hora || 'manana', tiempo: 'despejado', clima: o.clima || { nombre: 'Polígono', viento: o.viento ?? -6, turbulencia: 0.4 }, nafta: o.nafta ?? 0.35, carga: B.kg, cargaX: 0.3, sinBotones: ['tonel'], rasante: true, sinConsejo: true, salida: { x: X - 13500, y: alto - 150, v: 104, motor: 0.8 }, menor: true, escribe: (v) => `${v} m`,
+    modo: 'bombardero', avion: 'lincoln', hora: o.hora || 'manana', tiempo: 'despejado', clima: o.clima || { nombre: 'Polígono', viento: o.viento ?? -6, turbulencia: 0.4 }, nafta: o.nafta ?? 0.35, carga: B.kg, cargaX: 0.3, sinBotones: ['tonel'], rasante: true, sinConsejo: true, salida: { x: X - (o.cerca ? 9400 : 13500), y: alto - 150, v: 104, motor: 0.8 }, menor: true, escribe: (v) => `${v} m`,
     inicio: (J) => { pueblo(J, X); J.r.hay = 1; J.mira = () => { if (J.e.p !== 1 || J.r.b || !J.a.asistido || J.a.giro) return null; const b = caeria(J, B, para, 0); return { x: b.x, y: piso(b.x) + 1 }; }; o.empezar?.(J); }, sinc: (J) => { J.viento.golpe = null; if (J.r.b) { J.cosas.sacar(J.r.b.c); J.r.b = null; } J.a.carga = J.e.solto ? 0 : B.kg; },
     fisica: (J, p) => { J.r.C?.fisica(p); }, alSalirDe: (J) => { J.viento.golpe = null; },
     paso: (J, dt) => {
@@ -58,7 +58,7 @@ export function grande(o) {
       if (J.r.E) { J.r.E.paso(dt); if (J.r.E.t > 26 && !J.r.vio) { J.r.vio = 1; J.r.E.soltarCamara(); } }
     },
     pasos: [
-      { meta: { x: X, n: 'Blanco' }, texto: (J) => (Math.abs(J.a.y - piso(X) - alto) > 250 ? `Nivelá a ${miles(alto)} metros` : 'Nivelado y parejo hasta la cuenta'), listo: (J) => X - J.a.x < 9800, salir: (J) => { J.r.cuenta = 1; } },
+      { meta: { x: X, n: 'Blanco' }, texto: (J) => (Math.abs(J.a.y - piso(X) - alto) > 250 ? `Nivelá a ${miles(alto)} metros` : 'Nivelado y parejo hasta la cuenta'), listo: (J) => X - J.a.x < (o.cerca ? 8300 : 9800), salir: (J) => { J.r.cuenta = 1; } },
       { entrar: (J) => { J.e.alt = 480; J.e.solto = false; if (J.e.antes === undefined) planilla(J, X, B, para, J.e.alt); J.acciones([{ id: 'suelta', n: 'Soltar', f: (s) => { if (!s || J.e.solto || J.r.b) return; const f = caeria(J, B, para, J.e.alt); J.e.solto = true; J.a.carga = 0; const a = J.a, c = J.cosas.poner('bomba', a.x, a.y - 2.4, 0, { vuela: true, escala: 1.5, giro: a.theta }); J.r.b = { B, para, c, x: a.x, y: a.y - 2.4, vx: a.vx, vy: a.vy, t: 0, tf: f.t, par: para ? J.cosas.poner('paracaidas', a.x, a.y, 0, { vuela: true, escala: 2.2 }) : null }; J.son.golpe(0.4, 70, 0); J.camara.sacudon += 1.5; } }]); }, cada: (J) => { J.meta = J.e.solto ? { x: J.a.x + 9000 * (X > J.a.x ? -1 : 1), n: 'Escapá' } : { x: X - (J.e.antes || 0), n: 'Soltar' }; if (!J.e.solto && J.a.x > X + 1500) J.perder('Te pasaste. Soltá cuando la marca toque el blanco'); }, texto: (J) => (J.e.solto ? '' : `${miles(Math.max(0, X - (J.e.antes || 0) - J.a.x))} m para soltar`), listo: (J) => J.e.solto },
       { entrar: (J) => { J.acciones([]); }, texto: (J) => (J.r.E ? '' : `Media vuelta y a fondo, en bajada suave. ${Math.ceil(J.r.te ?? 99)} s`), cada: (J) => { if (!J.r.E && !J.r.b && J.e.tp > 1) J.perder('Volvé a la corrida'); if (!J.r.E) J.meta = { x: J.a.x + 9000 * (J.a.x < X ? -1 : 1), n: 'Escapá' }; else J.meta = null; }, listo: (J) => J.r.E && J.r.E.paso_ >= 2 && J.r.E.t > 24 && !J.a.estrellado && !J.a.roto.ala },
       ...(o.vuelve ? [aterrizar('salar')] : []),
@@ -76,8 +76,8 @@ export const BOMBARDEOS = [
       pasos: [{ cada: (J) => { const i = L.findIndex((_, j) => J.e.err[j] === undefined); J.meta = i >= 0 ? { x: L[i], n: `Blanco ${i + 1}` } : null; if (J.a.y < q.alto * 0.75) J.perder(`No bajes de ${miles(q.alto)} metros: así no vale`); }, texto: 'Soltá con la marca sobre el círculo', listo: (J) => L.every((_, i) => J.e.err[i] !== undefined) }],
       fin: (J) => { const m = Math.round(J.e.err.reduce((s, v) => s + v, 0) / 3); return { titulo: m < 26 ? 'Las tres adentro' : 'Tres de yeso', datos: J.e.err.map((v, i) => [`Blanco ${i + 1}`, `${v} m`]), marca: m, pesos: Math.max(40, 220 - m) }; } };
   }),
-  M('poligono', 'El polígono', 'Una sola, y hay que estar lejos', [YAPA, CERCA, FRENO], (q) => grande({ X: 58000, ...q })),
-  M('noche', 'Noche en el salar', 'De noche se ve la sombra del avión en las nubes', [YAPA, CERCA, FRENO], (q) => grande({ X: 58000, ...q, hora: 'noche', viento: -11 })),
+  M('poligono', 'El polígono', 'Una sola, y hay que estar lejos', [YAPA, CERCA, FRENO], (q) => grande({ X: 58000, cerca: 1, ...q })),
+  M('noche', 'Noche en el salar', 'De noche se ve la sombra del avión en las nubes', [YAPA, CERCA, FRENO], (q) => grande({ X: 58000, cerca: 1, ...q, hora: 'noche', viento: -11 })),
   M('varnia', 'La represa de Varnia', 'Un país que no existe. Sus cazas, sí', [YAPA, CERCA, { n: 'Escolta', k: 'esc', ops: [[1, 'Un caza'], [2, 'Dos cazas']], nota: 'El segundo se paga: 120 pesos menos' }], (q) => grande({ X: 58000, ...q, para: 0, hora: 'ocaso', viento: -7, cierre: 'Varnia quedó atrás',
     empezar: (J) => { const C = J.r.C = new Combate(J, {}); C.yo.vida = 1.6; const a = J.a; for (let i = 0; i < q.esc; i++) C.sumar('p51d', a.x - 200 - i * 160, a.y + 120 + i * 90, 130, 1, { bando: 0, piloto: 0.8, nombre: 'Escolta' }); C.sumar('bf109', a.x + 5200, a.y + 300, 130, -1, { piloto: 0.4 }); C.sumar('fw190', a.x + 9500, a.y + 500, 130, -1, { piloto: 0.5 }); }, fin: (J) => ({ pesos: Math.max(40, 420 - Math.round(J.e.error / 5) - (q.esc - 1) * 120) }) })),
 ];

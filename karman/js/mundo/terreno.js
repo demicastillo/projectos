@@ -111,7 +111,7 @@ export class Terreno {
     this.matAgua = new THREE.ShaderMaterial({
       uniforms: { ...U, tAgua: { value: tNormal }, tReflejo: { value: this.reflejo.texture }, uTan: { value: Math.tan(THREE.MathUtils.degToRad(20)) }, uCielo: { value: new THREE.Vector3() } },
       vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position, 1.)).xyz; vec3 q = vP; vec2 dc = q.xz - cameraPosition.xz; q.y -= dot(dc, dc) / 12742000.; gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); }',
-      fragmentShader: `${GLSL_AIRE} uniform sampler2D tAgua, tReflejo, tRuido; uniform vec3 uColSol, uCielo; uniform float uTiempo, uTan; varying vec3 vP;
+      fragmentShader: `${GLSL_AIRE} uniform sampler2D tAgua, tReflejo, tRuido; uniform vec3 uColSol, uCielo; uniform float uTiempo, uTan, uAlto; varying vec3 vP;
         void main(){
           vec3 rel = vP - cameraPosition; float dist = length(rel); vec3 d = rel / dist; float t = uTiempo;
           vec2 a = texture2D(tAgua, vP.xz / 61. + vec2(t * .013, t * .006)).xy - .5, b = texture2D(tAgua, vP.zx / 17. - vec2(t * .021, t * .017)).xy - .5, e = texture2D(tAgua, vP.xz / 410. + t * .002).xy - .5;
@@ -124,7 +124,7 @@ export class Terreno {
           vec3 fondo = vec3(.012, .062, .078) * (uCielo * 1.2 + uColSol * .055 * uSol.y);
           vec3 c = mix(fondo, refl, f);
           float brillo = pow(max(dot(r, uSol), 0.), 420.) * 26. + pow(max(dot(r, uSol), 0.), 60.) * .35; c += uColSol * brillo * f * .5;
-          vec3 T, L; aireEntre(rel, cameraPosition.y, T, L); c = c * T + L; gl_FragColor = vec4(c, 1.);
+          vec3 T, L; aireEntre(rel, cameraPosition.y, T, L); c = c * T + L; gl_FragColor = vec4(c, 1. - uAlto);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -189,5 +189,6 @@ export class Terreno {
     renderer.setRenderTarget(this.reflejo); renderer.render(escena, c); renderer.setRenderTarget(null);
     renderer.toneMapping = tm; renderer.shadowMap.autoUpdate = sm; ocultar.forEach((o, i) => { o.visible = vis[i]; }); this.lago.visible = true;
   }
-  colorAgua(a) { this.matAgua.uniforms.uCielo.value.set(...a); }
+  // Muy arriba el paisaje cercano se disuelve sobre el planeta, sin puntitos
+  colorAgua(a) { const q = U.uAlto.value > .001; if (this.disuelto !== q) { this.disuelto = q; for (const b of this.bandas) b.mat.transparent = q; this.matAgua.transparent = q; } this.matAgua.uniforms.uCielo.value.set(...a); }
 }

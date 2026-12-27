@@ -32,5 +32,12 @@ Sin spoilers. Actualizado el 27 de diciembre de 2026. Para retomar en un chat nu
 ## Sin comprobar
 
 - Un teléfono real: fluidez, temperatura y sonido por parlante. Acá se midió el cálculo con el procesador cuatro veces más lento: 5,4 ms de promedio, 11 ms en el 95 % de los cuadros, sin contar la placa gráfica.
-- El piloto automático no ganó: escuela sin motor, un correo largo, dos exhibiciones, combate contra dos, tren, reactores y oleadas. Falta que las gane una persona.
+- El piloto automático no ganó: escuela sin motor, combate de reactores, escolta y oleadas (no tienen final). El correo largo y el aterrizaje de noche se ganaron saliendo ya en la aproximación, no de punta a punta. Falta que las gane una persona.
 - Escenas de la historia: no se probaron todas las formas de perder.
+
+## Última pasada (informe de un jugador nuevo)
+
+- Consejos de aterrizaje según el avión; llegar con el tren o la hélice rotos no vale en escuela ni encargos.
+- Botón ×4 para tramos largos en vuelo libre y encargos; se corta solo cerca del objetivo, del piso o con una alarma.
+- Visor hacia abajo en las fotos aéreas, salidas más cercanas, "qué sigue" al terminar, mejoras para comprar (solo vuelo libre y encargos).
+- La cámara queda cerca en vuelo rasante, aviso de loma adelante, horizonte y terreno sin puntos ni manchas desde gran altura.

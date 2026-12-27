@@ -1,6 +1,6 @@
 // Antes de todo.
 import { h, boton, fuentes } from './comun.js';
-const toque = (H) => ({ saltar: false, salir: false, async abrir(cont, D) { await fuentes(); cont.append(h('div', { class: 'negro' }, h('p', {}, '14 de julio de 1951'))); D.botones(boton('Tocá para empezar', () => { H.k.son.arrancar(); D.fin(1); }, true)); }, sonido() {} });
+const toque = (H) => ({ saltar: false, salir: false, async abrir(cont, D) { await fuentes(); cont.append(h('div', { class: 'negro' }, h('p', {}, '14 de julio de 1951'))); D.botones(boton('Tocá para empezar', () => { H.k.son.arrancar(); D.fin(1); }, true)); cont.querySelector('.negro').addEventListener('click', () => { H.k.son.arrancar(); D.fin(1); }); }, sonido() {} });
 const cielo = {
   id: 'p0', avion: 'tero1', hora: 'manana', tiempo: 'despejado', clima: 'brisa', nafta: 1, consumo: 0.72, asistido: true, inmune: true, oido: true, sinLibreta: true, sinConsejo: true, sinAlertas: true, rasante: true, salida: { x: 60, y: null }, aviso: '', sinBotones: ['tren', 'flaps', 'tonel', 'vuelta', 'freno'],
   sinc: (J) => { J.son.oido = false; J.a.motorTrabado = J.e.p >= 2; }, inicio: (J) => { J.r.n = 0; },
