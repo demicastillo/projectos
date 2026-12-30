@@ -1,0 +1,41 @@
+// El dibujo de la trompa y el parche de la cola del Mustang: calcomanías pintadas en un lienzo y apoyadas sobre la chapa.
+import * as THREE from 'three';
+const CREMA = '#efe6cc', TINTA = '#17191a', ROJO = '#b3200e', AMBAR = '#d8940f';
+const lienzo = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.lineJoin = x.lineCap = 'round'; f(x, w, h); // un poco de desgaste, para que no parezca recién impreso
+  x.globalCompositeOperation = 'destination-out'; let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) { x.globalAlpha = 0.2 + r() * 0.6; x.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 1.6); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const traza = (x, P) => { x.beginPath(); P.forEach((p, i) => (p.length > 2 ? x.bezierCurveTo(...p) : i ? x.lineTo(...p) : x.moveTo(...p))); };
+const llena = (x, c, b = TINTA, w = 5) => { x.fillStyle = c; x.fill(); if (b) { x.strokeStyle = b; x.lineWidth = w; x.stroke(); } };
+const estrella = (x, cx, cy, R, r, n, c, b) => { x.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n - Math.PI / 2, q = i % 2 ? r : R; x.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } x.closePath(); llena(x, c, b); };
+// Todos miran hacia la trompa, a la derecha
+const TROMPA = [null,
+  (x) => { // tero parado en una pata, con copete
+    traza(x, [[150, 210], [150, 150, 60, 150, 40, 175], [20, 150, 90, 95, 190, 100], [250, 104, 282, 88, 300, 66], [318, 40, 360, 44, 366, 70], [372, 96, 348, 112, 330, 128], [306, 176, 250, 216, 150, 210]]); llena(x, '#8b8778'); traza(x, [[300, 74], [322, 100, 322, 140, 296, 168], [276, 150, 280, 104, 300, 74]]); llena(x, TINTA, null); traza(x, [[150, 208], [210, 214, 280, 196, 300, 160], [262, 172, 200, 190, 150, 208]]); llena(x, CREMA, null);
+    x.strokeStyle = TINTA; x.lineWidth = 6; traza(x, [[318, 52], [296, 36, 276, 34, 262, 40]]); x.stroke(); traza(x, [[364, 72], [404, 80]]); x.strokeStyle = ROJO; x.lineWidth = 9; x.stroke(); x.lineWidth = 7; traza(x, [[206, 208], [212, 262], [232, 262]]); x.stroke(); traza(x, [[232, 206], [262, 226], [240, 244]]); x.stroke(); x.fillStyle = ROJO; x.beginPath(); x.arc(344, 68, 7, 0, 7); x.fill(); },
+  (x, w, h) => { // dientes
+    traza(x, [[30, 70], [170, 130, 330, 120, w - 10, 40], [w - 6, 100, w - 10, 150, w - 24, 190], [320, 236, 160, 220, 30, 70]]); llena(x, ROJO, TINTA, 6); x.save(); x.clip(); x.fillStyle = CREMA; for (let i = 0; i < 9; i++) { const q = 70 + i * 48, a = 74 + Math.sin(i / 8 * Math.PI) * 42 - i * 2, b = 86 + Math.sin(Math.min(1, i / 7) * Math.PI * .62) * 134; x.beginPath(); x.moveTo(q - 24, a - 30); x.lineTo(q + 24, a - 30); x.lineTo(q + 2, a + 44); x.fill(); x.beginPath(); x.moveTo(q - 24, b + 34); x.lineTo(q + 24, b + 34); x.lineTo(q + 6, b - 34); x.fill(); } x.restore(); },
+  (x) => { traza(x, [[24, 150], [210, 60], [196, 118], [372, 40], [300, 126], [470, 108], [236, 232], [262, 164], [120, 214], [170, 146]]); x.closePath(); llena(x, AMBAR, TINTA, 7); },
+  (x) => { // yegua al galope
+    traza(x, [[118, 118], [170, 92, 236, 96, 282, 104], [312, 84, 330, 58, 352, 42], [356, 30, 362, 26, 368, 40], [396, 56, 420, 78, 424, 92], [416, 104, 396, 100, 380, 92], [364, 108, 344, 140, 326, 156], [360, 158, 396, 150, 424, 170], [426, 178, 418, 182, 410, 180], [380, 172, 344, 184, 306, 180], [340, 200, 366, 220, 360, 246], [352, 250, 344, 246, 344, 238], [334, 216, 300, 206, 272, 186], [228, 194, 190, 190, 166, 176], [140, 200, 104, 206, 62, 236], [54, 238, 48, 230, 56, 224], [86, 196, 108, 180, 120, 160], [92, 172, 60, 172, 34, 196], [24, 198, 22, 188, 30, 182], [60, 152, 92, 150, 118, 118]]); llena(x, TINTA, CREMA, 5);
+    traza(x, [[346, 48], [306, 56, 286, 72, 262, 78], [280, 84, 268, 94, 256, 98], [280, 104, 306, 92, 330, 66]]); llena(x, CREMA, null); traza(x, [[120, 122], [84, 96, 50, 104, 18, 92], [36, 112, 28, 118, 16, 124], [54, 136, 92, 138, 120, 136]]); llena(x, CREMA, null); },
+  (x) => { estrella(x, 256, 140, 118, 48, 5, CREMA, TINTA); estrella(x, 256, 140, 60, 25, 5, ROJO, null); },
+];
+const COLA = [null,
+  (x) => { x.beginPath(); x.arc(128, 128, 112, 0, 7); llena(x, CREMA, TINTA, 9); x.fillStyle = '#17466f'; x.beginPath(); x.arc(128, 128, 92, 0, 7); x.fill(); traza(x, [[44, 164], [92, 96], [116, 128], [146, 78], [212, 164]]); llena(x, CREMA, null); traza(x, [[60, 190], [110, 196, 170, 170, 204, 92]]); x.strokeStyle = ROJO; x.lineWidth = 9; x.stroke(); },
+  (x) => { x.save(); x.translate(128, 128); for (let i = 0; i < 16; i++) { x.rotate(Math.PI / 8); x.beginPath(); if (i % 2) { x.moveTo(-9, 56); x.lineTo(0, 116); x.lineTo(9, 56); } else { x.moveTo(-8, 56); x.bezierCurveTo(14, 78, -14, 92, 2, 114); x.bezierCurveTo(4, 90, 22, 78, 9, 56); } llena(x, AMBAR, TINTA, 3); } x.beginPath(); x.arc(0, 0, 58, 0, 7); llena(x, AMBAR, TINTA, 6); x.restore(); },
+  (x) => { x.beginPath(); x.roundRect(20, 20, 216, 216, 16); llena(x, '#142b45', CREMA, 9); for (const [a, b, r] of [[128, 54, 20], [124, 200, 24], [62, 118, 18], [186, 104, 19], [160, 146, 10]]) estrella(x, a, b, r, r * .42, 4, CREMA, null); },
+  (x) => { traza(x, [[14, 128], [70, 48, 186, 48, 242, 128], [186, 208, 70, 208, 14, 128]]); llena(x, CREMA, TINTA, 9); x.beginPath(); x.arc(136, 128, 46, 0, 7); llena(x, '#17466f', TINTA, 6); x.beginPath(); x.arc(142, 128, 20, 0, 7); llena(x, TINTA, null); x.beginPath(); x.arc(152, 116, 8, 0, 7); llena(x, CREMA, null); },
+];
+// Apoya un rectángulo sobre la chapa: tira un rayo por cada punto de una grilla
+function apoyar(raiz, donde, [x0, x1, y0, y1], lado, nx = 14, ny = 8) {
+  const P = [], N = [], U = [], I = [], r = new THREE.Raycaster(), inv = raiz.matrixWorld.clone().invert(), nm = new THREE.Matrix3(); let falta = 0;
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / ny, o = new THREE.Vector3(x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, 4 * lado), d = new THREE.Vector3(0, 0, -lado).transformDirection(raiz.matrixWorld); r.set(o.clone().applyMatrix4(raiz.matrixWorld), d); const h = r.intersectObjects(donde, false).find((q) => { const n = q.face.normal.clone().transformDirection(q.object.matrixWorld); return n.dot(d) < -0.05; });
+    if (h) { const p = h.point.clone().applyMatrix4(inv), n = h.face.normal.clone().applyMatrix3(nm.getNormalMatrix(new THREE.Matrix4().multiplyMatrices(inv, h.object.matrixWorld))).normalize(); if (n.z * lado < 0) n.negate(); P.push(p.x + n.x * .004, p.y + n.y * .004, p.z + n.z * .004); N.push(n.x, n.y, n.z); } else { falta++; P.push(NaN, 0, 0); N.push(0, 0, lado); } U.push(lado > 0 ? u : u, v); }
+  const w = nx + 1; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const q = [j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i]; if (q.some((k) => Number.isNaN(P[k * 3]))) continue; I.push(...(lado > 0 ? [q[0], q[1], q[2], q[0], q[2], q[3]] : [q[0], q[2], q[1], q[0], q[3], q[2]])); }
+  for (let i = 0; i < P.length; i += 3) if (Number.isNaN(P[i])) P[i] = 0; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+}
+export function ponerArte(modelo, dibujo = 0, parche = 0) {
+  const raiz = modelo.raiz, M = modelo.M; raiz.updateWorldMatrix(true, true); for (const o of modelo.arte || []) { raiz.remove(o); o.geometry.dispose(); o.material.map.dispose(); o.material.dispose(); } modelo.arte = [];
+  const chapa = []; raiz.traverse((o) => { if (o.isMesh && (o.material === M.piel || o.material === M.pintura)) chapa.push(o); });
+  const va = (t, caja) => { const m = new THREE.MeshStandardMaterial({ map: t, transparent: true, metalness: 0.05, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); for (const l of [1, -1]) { const o = new THREE.Mesh(apoyar(raiz, chapa, caja, l), m); o.receiveShadow = true; raiz.add(o); modelo.arte.push(o); } };
+  if (TROMPA[dibujo]) va(lienzo(512, 280, TROMPA[dibujo]), dibujo === 2 ? [1.42, 2.78, -0.66, 0.09] : [-1.42, -0.2, -0.03, 0.637]); if (COLA[parche]) va(lienzo(256, 256, COLA[parche]), [-5.92, -5.4, 0.86, 1.38]);
+}
