@@ -71,7 +71,7 @@ export class Cohete {
   }
   get apoyo() { return this.baseA; }
   get baseA() { return this.op.centro ?? 0; }
-  toca() { const v = -this.vv, l = Math.abs(this.vh), inc = Math.abs(this.giro); this.llego = { v, l, inc: inc * 57.3, x: this.x }; const ok = this.paracaidas > 0 ? v < 11 : this.op.vuelve ? v < 6 && l < 3 && inc < 0.16 && this.patas > 0.9 : false; this.apoyado = true; this.vx = this.vy = 0; this.fuego = false; this.empuje = 0; if (ok) this.eventos.push('posado'); else if (this.op.sinGuia && this.paracaidas > 0) this.eventos.push('posado'); else this.rompe('piso'); }
+  toca() { const v = -this.vv, l = Math.abs(this.vh), inc = Math.abs(this.giro); this.llego = { v, l, inc: inc * 57.3, x: this.x }; const ok = this.paracaidas > 0 ? v < 11 : this.op.vuelve ? v < 6 && l < 3 && inc < 0.16 && (this.op.agarra ? Math.abs(this.x - this.X) < 7 : this.patas > 0.9) : false; this.apoyado = true; this.vx = this.vy = 0; this.fuego = false; this.empuje = 0; if (ok) this.eventos.push('posado'); else if (this.op.sinGuia && this.paracaidas > 0) this.eventos.push('posado'); else this.rompe('piso'); }
   rompe(por) { if (this.roto) return; this.roto = por; this.fuego = false; this.empuje = 0; this.eventos.push('rompe'); }
 }
 // Hacia dónde va sin tocar nada: puntos [x, h] de la caída, hasta el piso o media vuelta

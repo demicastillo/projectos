@@ -10,6 +10,7 @@ const TIPOS = { // color, opacidad, tamaño inicial y crecimiento, vida, frenado
   vapor: { c: [.86, .87, .89], a: .4, s: .6, k: 4.2, v: 2.6, f: 1.4, y: .3, e: 0 }, nieve: { c: [.92, .94, .97], a: .6, s: .5, k: 3.4, v: 1.6, f: 1.8, y: -.4, e: 0 },
   agua: { c: [.85, .9, .95], a: .6, s: .8, k: 3, v: 1.8, f: .7, y: -7, e: 0 }, tierra: { c: [.16, .12, .08], a: .85, s: .5, k: 1.2, v: 1.9, f: .3, y: -9.8, e: 0 },
 };
+const TOPE = 3.2; // cuántas veces puede tapar la pantalla el humo, sumado
 export class Particulas {
   constructor(escena, tex, max = 700) {
     this.max = max; this.l = []; const g = new THREE.InstancedBufferGeometry();
@@ -31,18 +32,20 @@ export class Particulas {
   }
   echar(tipo, x, y, z, vx = 0, vy = 0, vz = 0, esc = 1) {
     const T = TIPOS[tipo] || TIPOS.polvo; if (this.l.length >= this.max) this.l.shift();
-    this.l.push({ T, x, y, z, vx, vy, vz, t: 0, v: T.v * (0.7 + Math.random() * 0.6) * Math.sqrt(esc), r: Math.random() * 6.3, g: (Math.random() - .5) * 1.2, q: (Math.random() * 4) | 0, s: esc * (0.8 + Math.random() * 0.4) });
+    this.l.push({ T, x, y, z, vx, vy, vz, t: 0, v: T.v * (0.7 + Math.random() * 0.6) * Math.sqrt(esc), r: Math.random() * 6.3, g: (Math.random() - .5) * 1.2, q: (Math.random() * 4) | 0, s: esc * (0.8 + Math.random() * 0.4), z0: Math.random() });
   }
   actualizar(dt, cam, ambiente, viento, suelo) {
     const O = this.o.position; O.set(Math.round(cam.position.x), Math.round(cam.position.y), 0); let n = 0; const P = this.P.array, C = this.C.array, R = this.R.array;
-    this.l = this.l.filter((p) => (p.t += dt) < p.v);
+    this.l = this.l.filter((p) => (p.t += dt) < p.v); cam.updateMatrixWorld(); const V = cam.matrixWorldInverse.elements, px = cam.projectionMatrix.elements[0], py = cam.projectionMatrix.elements[5], pasa = Math.min(1, TOPE / Math.max(0.01, this.tapado || 0)); let tapa = 0;
     for (const p of this.l) {
       const T = p.T, k = Math.exp(-T.f * dt); p.vx = viento + (p.vx - viento) * k; if (T.y < -5) p.vy += T.y * dt; else p.vy = T.y * p.s + (p.vy - T.y * p.s) * k; p.vz *= k; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.g * dt;
       const h = suelo(p.x); if (p.y < h + 0.05 && Math.abs(p.z) < 60) { p.y = h + 0.05; p.vy = Math.abs(p.vy) * 0.25; p.vx *= 0.7; }
-      const u = p.t / p.v, i = n * 4, s = Math.max(0.02, (T.s + T.k * Math.pow(u, 0.6) * (T.k > 0 ? 1 : 1)) * p.s); P[i] = p.x - O.x; P[i + 1] = p.y - O.y; P[i + 2] = p.z; P[i + 3] = s;
-      const f = T.e ? 1 - u : 1; C[i] = T.c[0] * f; C[i + 1] = T.c[1] * f * (T.e ? 1 - u * .5 : 1); C[i + 2] = T.c[2] * f; C[i + 3] = T.a * Math.min(1, u * 8) * Math.pow(1 - u, T.e ? .8 : 1.4); R[n * 3] = p.r; R[n * 3 + 1] = p.q; R[n * 3 + 2] = T.e; n++;
+      const u = p.t / p.v, i = n * 4, s = Math.max(0.02, (T.s + T.k * Math.pow(u, 0.6)) * p.s);
+      // Lo que no se ve no se dibuja, y si el humo ya tapa varias veces la pantalla quedan menos nubes, más densas
+      const zz = -(V[2] * p.x + V[6] * p.y + V[10] * p.z + V[14]); if (zz < 0.3) continue; const rx = px * s * 0.55 / zz, ry = py * s * 0.55 / zz; if (Math.abs(px * (V[0] * p.x + V[4] * p.y + V[8] * p.z + V[12]) / zz) > 1 + rx || Math.abs(py * (V[1] * p.x + V[5] * p.y + V[9] * p.z + V[13]) / zz) > 1 + ry) continue; const ar = Math.min(1, rx) * Math.min(1, ry); tapa += ar; if (p.z0 > pasa) continue; const cerca = ry > 0.9 ? Math.max(0, 1 - (ry - 0.9) / 0.9) : 1; if (cerca <= 0) continue; P[i] = p.x - O.x; P[i + 1] = p.y - O.y; P[i + 2] = p.z; P[i + 3] = s;
+      const f = T.e ? 1 - u : 1; C[i] = T.c[0] * f; C[i + 1] = T.c[1] * f * (T.e ? 1 - u * .5 : 1); C[i + 2] = T.c[2] * f; { const al = T.a * Math.min(1, u * 8) * Math.pow(1 - u, T.e ? .8 : 1.4) * cerca; C[i + 3] = pasa < 1 ? 1 - Math.pow(1 - al, Math.min(3, 1 / pasa)) : al; } R[n * 3] = p.r; R[n * 3 + 1] = p.q; R[n * 3 + 2] = T.e; n++;
     }
-    this.g.instanceCount = n; this.o.visible = n > 0; this.P.needsUpdate = this.C.needsUpdate = this.R.needsUpdate = true; this.mat.uniforms.uAmb.value.set(...ambiente);
+    this.tapado = (this.tapado || 0) + (tapa - (this.tapado || 0)) * 0.3; this.g.instanceCount = n; this.o.visible = n > 0; this.P.needsUpdate = this.C.needsUpdate = this.R.needsUpdate = true; this.mat.uniforms.uAmb.value.set(...ambiente);
   }
   limpiar() { this.l = []; }
 }

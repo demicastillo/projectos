@@ -11,6 +11,8 @@ export const LANZADOR = (o = {}) => ({ id: 'lanzador', etapas: [etapa(o.m1 || 'm
 export const CAPSULA = () => ({ id: 'capsula', etapas: [], carga: 2900, dCarga: 2.6, punta: 2.4, capsula: true, rcs: true, sPara: 580, cdBase: 1.5, cd: 2.4, cdLado: 0.6, centro: 0, gRompe: 30, giroMax: 0.5 });
 // La primera etapa que vuelve: 26 t vacía, tres prendidos para frenar, uno para posarse
 export const RETORNO = ({ comb = 34 } = {}) => ({ id: 'retorno', etapas: [{ motor: 'merlin', n: 9, comb: comb * 1000, seco: 25600, d: 3.7, l: 42, enciende: 6 }], carga: 0, dCarga: 3.7, punta: 0, vuelve: true, rcs: true, cdBase: 1.1, centro: 2.4, giroMax: 0.34 });
+// La que no lleva patas: acero, setenta metros, y una torre que la ataja. Con tres motores al mínimo sí puede quedarse quieta
+export const ATAJADA = ({ comb = 130 } = {}) => ({ id: 'atajada', etapas: [{ motor: 'raptor', n: 13, comb: comb * 1000, seco: 200e3, d: 9, l: 66, enciende: 6, minimo: 0.24, acero: true }], carga: 0, dCarga: 9, punta: 0, vuelve: true, agarra: 30, rcs: true, cdBase: 1.1, centro: 0, giroMax: 0.26 });
 // Piloto automático de subida: vertical, se acuesta de a poco y corta al llegar. Es la misma guía que se dibuja en asistido
 export const AJ = { h: 140e3, e: 0.5, k: 1.8, s: 10 };
 export function guiaSubida(c, meta = 200e3) { const h = c.h, rt = lim((h - 700) / AJ.h, 0, 1); let g = 90 * rad * rt ** AJ.e * 0.98; if (c.etapas.length === 1 || h > 95e3) { const falta = meta - h, tg = Math.max(20, (7780 - c.vh) / 14), vq = lim(falta / tg * AJ.k, -120, 900), ac = Math.max(2, c.empuje / c.masa), gr = 9.4 - c.vh * c.vh / c.r, s = lim((gr + (vq - c.vv) / AJ.s) / ac, -0.35, 0.92); g = Math.PI / 2 - Math.asin(s); } if (c.q > 6000) g = c.incl + lim(g - c.incl, -0.06, 0.06); return g; }
@@ -19,7 +21,7 @@ export function piloto(c, meta = 200e3) { const g = guiaSubida(c, meta); c.mando
 export const vuelta1 = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 export const RETRO = { solido: { F: 17500, T: 22, I: 270 }, seco: 330, comb: 146, d: 2.2, l: 1.5, retro: true };
 // Cuánta palanca hace falta para llegar al piso a 2 m/s con los motores que están elegidos
-export function palancaBajada(c) { const m = c.masa, F1 = c.etapa.m.Fm * 0.99, hh = Math.max(0.5, c.h - c.piso - c.baseA), v = Math.max(0, -c.vv), a = (v * v - 4) / (2 * hh) + G0 - Math.min(9, c.q * c.diametro ** 2 * 0.785 * 1.6 / m); return { pide: lim(a * m / (F1 * (c.unos || 9)), 0, 1.3), a1: a * m / F1 }; }
+export function palancaBajada(c) { if (c.op.agarra) { const m = c.masa, F1 = c.etapa.m.Fm * 0.99, hh = Math.max(0, c.h - c.piso), v = -c.vv, vq = Math.min(2 + hh * 0.13, Math.sqrt(120 + 2 * 11 * hh)); return { pide: lim((G0 + (v - vq) * 0.7 + (hh > 90 ? 11 * lim(v / vq, 0, 1) : 0) - Math.min(9, c.q * c.diametro ** 2 * 0.785 * 1.6 / m)) * m / (F1 * (c.unos || 3)), 0.05, 1.3), a1: ((v * v - 100) / (2 * Math.max(1, hh)) + G0) * m / F1 }; } const m = c.masa, F1 = c.etapa.m.Fm * 0.99, hh = Math.max(0.5, c.h - c.piso - c.baseA), v = Math.max(0, -c.vv), a = (v * v - 4) / (2 * hh) + G0 - Math.min(9, c.q * c.diametro ** 2 * 0.785 * 1.6 / m); return { pide: lim(a * m / (F1 * (c.unos || 9)), 0, 1.3), a1: a * m / F1 }; }
 // Dónde tocaría el suelo si se deja caer, con el aire frenando. antes: cambio de velocidad en m/s en contra de la marcha
 const aire = { rho: 0, p: 0, a: 0 };
 export function caeEn(c, antes = 0) {
@@ -32,7 +34,8 @@ export function caeEn(c, antes = 0) {
 }
 // Inclinación que conviene al bajar parado: apagado empuja el aire (al revés), prendido empuja el motor
 export function guiaBajada(c, objetivo) {
-  const dx = c.x - objetivo, t = Math.max(1.5, c.h / Math.max(12, -c.vv)), quiere = c.h < 40 ? 0 : lim(-dx / Math.max(3, t * 0.62), -120, 120), S = c.diametro ** 2 * 0.785, F = c.fuego ? c.empuje / c.masa : 0;
+  if (c.op.agarra && c.fuego && c.h - c.piso < 900) return lim((lim((objetivo - c.x) * 0.16, -9, 9) - c.vh) * 0.45 / Math.max(6, c.empuje / c.masa), -0.13, 0.13); // con los brazos cerca, despacio y casi derecho
+  const dx = c.x - objetivo, t = Math.max(1.5, c.h / Math.max(12, -c.vv)), quiere = c.h - c.piso < (c.op.agarra ? 6 : 40) ? 0 : lim(-dx / Math.max(3, t * 0.62), -120, 120), S = c.diametro ** 2 * 0.785, F = c.fuego ? c.empuje / c.masa : 0;
   const neto = F - (c.q * S * 3.2 + c.q * 0.75 * c.diametro * c.largo * Math.min(0.3, Math.abs(c.giro))) / c.masa; if (Math.abs(neto) < 2.5) return 0; // el aire empuja al revés que el motor: cuando se empatan, derecho
-  const tope = c.h < 120 ? 0.07 : 0.26, pide = lim((quiere - c.vh) * (F ? 0.8 : 0.5), -20, 20); return lim(pide / neto, -tope, tope);
+  const tope = c.h - c.piso < 120 ? 0.07 : 0.26, pide = lim((quiere - c.vh) * (F ? 0.8 : 0.5), -20, 20); return lim(pide / neto, -tope, tope);
 }
