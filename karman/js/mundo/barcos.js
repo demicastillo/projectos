@@ -37,7 +37,7 @@ export const BARCOS = {
     L.push(pinta(caja(-11, D + 12.5, z, 10, 9, 5), OSC), pinta(caja(-11, D + 17.2, z, 9, 0.6, 4.4), NEG)); L.push(pinta(tubo([-26, D + 14, z], [-26, D + 32, z], 0.45, 0.2, 7), OSC), pinta(caja(-26, D + 24, z, 0.25, 0.25, 9), OSC), pinta(caja(-26, D + 19.5, z, 6.5, 2.4, 0.3), 0x333c41), pinta(caja(-24.4, D + 28.6, z, 3.2, 1.3, 0.12), 0x9e2b20)); for (const x of [-7, -36]) L.push(...torre(x, D + (x > -10 ? 0 : 8), z, 0.62, x > -10 ? 1 : -1));
     // La grúa, los aviones a un costado y la gente de cubierta
     L.push(pinta(tubo([3, D, -14], [3, D + 7, -14], 0.6, 0.5, 8), AM), pinta(tubo([3, D + 7, -14], [13, D + 9.4, -13], 0.35, 0.25, 6), AM)); [[-112, -10.4, 0.5], [-101, -10.4, 0.5], [-90, -10.4, 0.5], [-66, -11, 0.7], [-55, -11, 0.7], [24, -11, 2.4], [36, -11, 2.4]].forEach(([x, zz, g]) => L.push(...plegado(x, zz, g + Math.PI, D)));
-    for (const [x, zz, c] of [[62, 12.6, 0xe0a818], [58.6, 13.4, 0x3f8a4a], [40, 12.8, 0xb8322a], [38.6, 13.2, 0xe9ece6], [-14, 12.5, 0x2f6ea0], [-52, 13, 0xe0a818], [90, 13, 0x3f8a4a]]) L.push(...marinero(x, D, zz, c, x > 50 && x < 60 || x === 40));
+    for (const [x, zz, c] of [[62, 12.6, 0xe0a818], [58.6, 13.4, 0x3f8a4a], [48, -12.4, 0xb8322a], [50, -12.8, 0xe9ece6], [-14, 12.5, 0x2f6ea0], [-52, 13, 0xe0a818], [90, 13, 0x3f8a4a]]) L.push(...marinero(x, D, zz, c, x > 50 && x < 60 || x === 48));
     // El espejo de aterrizaje
     L.push(pinta(caja(74, D + 1.4, 14.6, 0.5, 1.6, 3), NEG), pinta(caja(74.3, D + 1.5, 14.6, 0.2, 0.5, 0.7), 0xffb020, 2.5)); return L;
   },

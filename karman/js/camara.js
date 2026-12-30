@@ -10,7 +10,7 @@ export class Camara {
     let d = (22 * this.talla + Math.min(60, v * 0.10) + Math.min(16, Math.abs(a.vy) * 0.2)) * VISTAS[this.vista].k * this.zoom;
     // Al aterrizar la cámara se abre para que se vea dónde está la pista. En vuelo rasante se queda cerca
     const fijo = a.d.trenFijo, baja = fijo ? a.va < (a.d.velocidades?.aproximacion || 30) * 1.25 && a.vy < -0.5 : a.tren > 0.5;
-    if (h < 130) d = Math.max(d, Math.min(105, 21 * this.talla + h * (baja ? 1.35 : a.vy < -6 ? 0.6 : 0.25)));
+    if (h < 130) d = Math.max(d, Math.min(105, 72 * this.talla, 21 * this.talla + h * (baja ? 1.35 : a.vy < -6 ? 0.6 : 0.25)));
     this.d += (d - this.d) * s(1.1); d = this.d;
     const el = h < 6 ? 4.2 : lim(4.2 + h * 0.02, 4.2, 7.5); this.el += (el - this.el) * s(1);
     this.adel += (lim(a.vx * 0.05, -7, 7) / 7 - this.adel) * s(0.9);
