@@ -3,6 +3,7 @@
 @font-face{font-family:B612;src:url(../recursos/fuentes/b612-700.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:Sofia;src:url(../recursos/fuentes/sofia-600.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:Sofia;src:url(../recursos/fuentes/sofia-800.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:Plantilla;src:url(../recursos/fuentes/plantilla.woff2) format("woff2");font-display:swap}
 :root{color-scheme:dark;--noche:#14212a;--panel:rgba(17,27,34,.82);--claro:#f4f6f3;--gris:#b4c0c5;--amarillo:#ffc21a;--negro:#10181d;--rojo:#d8301f;--papel:#eef0e8;--cielo:#8ecdf0;--iz:max(14px,env(safe-area-inset-left));--de:max(14px,env(safe-area-inset-right));--ab:max(12px,env(safe-area-inset-bottom))}
 #juego.girado{--iz:max(14px,env(safe-area-inset-top));--de:max(14px,env(safe-area-inset-bottom));--ab:12px}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}

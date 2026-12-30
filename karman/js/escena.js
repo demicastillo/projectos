@@ -45,11 +45,10 @@ export class Escena {
   pintar(c, x = null) { if (x === null) { this.pint.uNuevo.value.set(c); this.pint.uViejo.value.set(c); this.pint.uFrente.value = -9; } else { this.pint.uViejo.value.copy(this.pint.uNuevo.value); this.pint.uNuevo.value.set(c); this.pint.uFrente.value = x; } }
   // El dibujo de la trompa y el parche van en el Mustang; la campera y el casco, en quien maneja
   arte(d, p) { if (this._arte === `${d} ${p}`) return; this._arte = `${d} ${p}`; ponerArte(this.pampero.m, d, p); }
-  vestir() { const M = this.modelo.M, t = this.traje; if (t) { M.tela?.color.set(t[0]); M.cuero?.color.set(t[1]); } }
   // Cambia el avión que se maneja. El Pampero queda siempre armado; los demás se arman al pedirlos
   poner(id) {
     if (id === this.id) return; if (this.nave !== this.pampero) this.nave.quitar(); else this.pampero.m.raiz.visible = false; this.id = id;
-    if (id === 'p51d') { this.nave = this.pampero; this.nave.m.raiz.visible = true; } else { this.nave = naveDe(this.s, id); this.tenir(this.nave.m); } this.modelo = this.nave.m; this.vestir(); const p = this.modelo.p; this.camara.talla = p.largo ? THREE.MathUtils.clamp(Math.max(p.largo, p.alto * 2.4) / 9.8, 0.72, 2.1) : 1;
+    if (id === 'p51d') { this.nave = this.pampero; this.nave.m.raiz.visible = true; } else { this.nave = naveDe(this.s, id); this.tenir(this.nave.m); } this.modelo = this.nave.m; const p = this.modelo.p; this.camara.talla = p.largo ? THREE.MathUtils.clamp(Math.max(p.largo, p.alto * 2.4) / 9.8, 0.72, 2.1) : 1;
   }
   // Otro avión en escena: enemigo, compañero o fantasma. Se le pasa cualquier cosa con x, y, theta, phi
   sumar(id, a, op = {}) { const n = id === 'p51d' ? new Nave(this.s, crearP51(this.tex), this.tex.humo) : naveDe(this.s, id); if (op.fantasma) n.fantasma(op.color); n.a = a; this.otros.add(n); return n; }
@@ -61,14 +60,6 @@ export class Escena {
   async preparar(a, avance) {
     this.camara.colocar(a, suelo, true); let total = 0;
     for (let i = 0; i < 400; i++) { this.terreno.actualizar(this.camara.c, a.y, 14); total = Math.max(total, this.terreno.cola.length); avance?.(1 - this.terreno.cola.length / Math.max(1, total)); if (!this.terreno.cola.length) break; await new Promise((ok) => setTimeout(ok, 0)); }
-  }
-
-  // Lo que se ve por el portón del hangar: el mismo campo, desde la cámara de adentro
-  fondo(cam, corre, dt, viento, t, a) {
-    U.uTiempo.value = t % 4000; U.uSoplo.value = viento; const c = this.camara.c; c.position.copy(cam.position).add(corre); c.quaternion.copy(cam.quaternion); c.aspect = cam.aspect; c.fov = cam.fov; c.near = 6; c.updateProjectionMatrix(); c.updateMatrixWorld();
-    this.cielo.actualizar(c.position.y); this.cielo.mezclar(c.position.y); const amb = this.cielo.colorAmbiente;
-    this.part.actualizar(dt, c, amb, viento, suelo); this.lluvia.actualizar(dt, this.cielo.tiempo.cae, c, 26, 0, 0, viento, amb); this.terreno.actualizar(c, c.position.y); this.terreno.colorAgua(amb); this.terreno.pasto.actualizar(c.position.x, 0, 24); this.nubes.actualizar(c, dt, amb, viento * 1.4); this.aero.actualizar(t, viento, a); this.vida.actualizar(dt, t, a, viento, amb);
-    this.estelas.forEach((e) => { e.o.visible = false; }); this.r.render(this.s, c);
   }
 
   dibujar(a, dt, viento, t) {

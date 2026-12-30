@@ -170,10 +170,11 @@ export class Terreno {
   }
   actualizar(cam, y, ms = 2.2) {
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect;
+    const E = cam.matrixWorld.elements, de = E[10] > 0.2 ? -E[8] / E[10] : 0, ty = Math.abs(de) > 0.15 ? Math.max(-1.6, Math.min(1.6, de * 1.35)) : 0; // cuánto mira de costado
     const cx = this.foco ?? cam.position.x, alt = y - Math.max(0, suelo(cx)); // cuánto falta hasta el piso, no hasta el mar
     for (const b of this.bandas) {
       const ver = b.desde ? alt > b.desde && y < 30000 : b.arboles ? alt < b.tope : y < b.tope, lejos = Math.max(300, Math.min(-b.z1, Math.max(-b.z0 + (b.z0 - b.z1) * 0.5, y * 4)) + 300);
-      const r = (tan + 0.42) * lejos + 200, a = Math.floor((cx - r) / b.ancho), z = Math.floor((cx + r) / b.ancho);
+      const r = (tan + 0.42) * lejos + 200, a = Math.floor((cx - r + Math.min(0, ty) * lejos) / b.ancho), z = Math.floor((cx + r + Math.max(0, ty) * lejos) / b.ancho);
       for (const [k, m] of b.baldosas) if (!ver || k < a - 1 || k > z + 1) { this.cola = this.cola.filter((t) => t.m !== m); m.visible = false; m.userData.lista = false; b.baldosas.delete(k); b.libres.push(m); if (b.arboles) this.arboles.quitar(k); }
       if (ver) for (let k = a; k <= z; k++) if (!b.baldosas.has(k)) this.cola.push(this.crear(b, k));
     }

@@ -17,13 +17,13 @@ export const CARGAS = {
 };
 export class Panza {
   constructor(J, { tipo, n, kt = 20 }) { this.J = J; this.c = CARGAS[tipo]; this.tipo = tipo; this.n = n; this.n0 = n; this.kt = kt; this.v = []; this.E = null; J.a.carga = n * this.c.B.kg; }
-  boton() { return { id: 'bomba', n: this.c.n, sub: () => (this.tipo === 'atomica' ? `${this.kt} kt` : `quedan ${this.n}`), f: (s) => { if (s) this.soltar(); } }; }
+  boton() { return { id: 'bomba', n: this.c.n, sub: () => (this.tipo === 'atomica' ? `${this.kt} kt` : `quedan ${this.n}`), f: (s) => { this.apreta = s && this.n0 > 5 ? 0.4 : 0; if (s) this.soltar(); } }; }
   soltar() {
     const J = this.J, a = J.a, C = this.c; if (this.n <= 0 || a.estrellado || a.giro) return; if (a.enSuelo) return J.decir('En tierra no', 1.6); this.n--; a.carga = this.n * C.B.kg; const c = J.cosas.poner('bomba', a.x, a.y - 1.8, 0, { vuela: true, escala: C.escala, giro: a.theta, sombra: true }); this.v.push({ B: C.B, c, x: a.x, y: a.y - 1.8, vx: a.vx, vy: a.vy, t: 0, de: a.alturaRuedas }); J.son.golpe(this.tipo === 'atomica' ? 0.4 : 0.22, 90, 0); if (this.tipo === 'atomica') J.decir('Cayendo. Date vuelta y alejate a fondo', 4);
   }
   mira() { const J = this.J, a = J.a; if (this.n <= 0 || a.enSuelo || a.giro || !a.asistido) return null; const b = caeria(J, this.c.B, 0); return { x: b.x, y: piso(b.x) + 1, bomba: true }; }
   paso(dt) {
-    const J = this.J, C = this.c; this.E?.paso(dt); if (this.E && this.E.t > 26 && !this.E.suelta) this.E.soltarCamara();
+    const J = this.J, C = this.c; if (this.apreta && !J.a.estrellado) { this.apreta -= dt; if (this.apreta <= 0) { this.apreta = 0.4; if (this.n > 0) this.soltar(); } } this.E?.paso(dt); if (this.E && this.E.t > 26 && !this.E.suelta) this.E.soltarCamara();
     this.v = this.v.filter((b) => {
       b.ac = (b.ac || 0) + dt; while (b.ac >= 0.02) { b.ac -= 0.02; volarBomba(J, b, 0.02); const agua = piso(b.x) <= AGUA + 0.1; if (b.y <= piso(b.x) + (C.alto || 0.4)) { if (agua && this.rebota?.(b)) continue; b.fin = 1; break; } if (this.toca?.(b)) { b.fin = 2; break; } }
       b.c.x = b.x; b.c.y = b.y; if (!b.gira) b.c.giro = Math.atan2(b.vy, b.vx); else b.c.giro -= dt * b.gira; if (!b.fin) return true; J.cosas.sacar(b.c);
@@ -31,7 +31,7 @@ export class Panza {
       this.alCaer?.(b); return false;
     });
   }
-  limpiar() { const J = this.J; this.v.forEach((b) => J.cosas.sacar(b.c)); this.v = []; J.a.carga = this.n * this.c.B.kg; J.viento.golpe = null; }
+  limpiar() { const J = this.J; this.apreta = 0; this.v.forEach((b) => J.cosas.sacar(b.c)); this.v = []; J.a.carga = this.n * this.c.B.kg; J.viento.golpe = null; }
 }
 // Una bomba común: tierra o agua para arriba, esquirlas alrededor, y golpea también al que la tiró si pasa muy bajo
 export function explotar(J, x, y, k = 1) {
@@ -43,12 +43,12 @@ export function explotar(J, x, y, k = 1) {
 // Todo lo que pasa después del destello
 export class Estallido {
   constructor(J, x, y, kt) {
-    this.J = J; this.x = x; this.y = y; this.kt = kt; this.t = 0; this.paso_ = 0; const a = J.a; this.h = new Hongo(J.esc.s, J.esc.tex.humo); { const dx = x - a.x, d = Math.max(3500, Math.hypot(dx, y - a.y)); this.h.poner(a.x + dx * 0.5, y, -Math.sqrt(Math.max(9e6, d * d - dx * dx * 0.25)), kt); }; J.esc.extra.add(this.h); this.luz = document.querySelector('#destello'); this.luz.hidden = false; this.d0 = Math.hypot(a.x - x, a.y - y); this.mira = 1;
+    this.J = J; this.x = x; this.y = y; this.kt = kt; this.t = 0; this.paso_ = 0; const a = J.a; this.h = new Hongo(J.esc.s, J.esc.tex.humo); { const dx = x - a.x, d = Math.max(4900, Math.hypot(dx, y - a.y)); this.h.poner(a.x + dx * 0.5, y, -Math.sqrt(Math.max(9e6, d * d - dx * dx * 0.25)), kt); }; J.esc.extra.add(this.h); this.luz = document.querySelector('#destello'); this.luz.hidden = false; this.d0 = Math.hypot(a.x - x, a.y - y); this.mira = 1;
     J.son.golpe?.(0.05, 30, 0); J.cosas.L.filter((c) => c.casa).forEach((c) => { c.d = Math.abs(c.x - x); });
   }
   camara(dt) {
-    const J = this.J, a = J.a, c = J.camara; if (this.t < 0.3 || this.suelta) return; const k = lim((this.t - 0.3) / 1.6, 0, 1), q = 3 * k * k - 2 * k * k * k, dx = this.h.x - a.x, dz = this.h.z, m = Math.hypot(dx, dz), ux = dx / m, uz = dz / m, top = Math.max(this.h.alto, this.y + 900), s = Math.sign(dx) || 1;
-    c.fijo = { rel: [-ux * 58 * q + uz * 15 * s * q, 2 + 7 * q, 30 * (1 - q) - uz * 58 * q - ux * 15 * s * q], fov: 34 + 10 * q, mira: [a.x + ux * m * q, a.y + (top * 0.45 - a.y) * q * 0.92, (a.z || 0) + uz * m * q] };
+    const J = this.J, a = J.a, c = J.camara; if (this.t < 0.3 || this.suelta) return; const k = lim((this.t - 0.3) / 1.6, 0, 1), q = 3 * k * k - 2 * k * k * k, dx = this.h.x - a.x, dz = this.h.z, m = Math.hypot(dx, dz), ux = dx / m, uz = dz / m, s = Math.sign(dx) || 1, by = a.y - Math.tan(0.27 - Math.min(0.1, Math.max(0, this.h.alto - a.y) / 20000)) * m;
+    c.fijo = { rel: [-ux * 64 * q + uz * 19 * s * q, 2 + 12 * q, 30 * (1 - q) - uz * 64 * q - ux * 19 * s * q], fov: 34 + 13 * q, mira: [a.x + ux * m * q, a.y + (by - a.y) * q, (a.z || 0) + uz * m * q] };
   }
   soltarCamara() { if (this.suelta) return; this.suelta = true; this.J.camara.fijo = null; }
   paso(dt) {
@@ -70,7 +70,7 @@ const pueblo = (J, X) => { for (let i = 0; i < 26; i++) { const x = X + (i - 13)
 export function grande(o) {
   const { X, kt, alto, para } = o; const B = BOMBAS.grande;
   return {
-    modo: 'bombardero', avion: 'lincoln', hora: o.hora || 'manana', tiempo: 'despejado', clima: o.clima || { nombre: 'Polígono', viento: o.viento ?? -6, turbulencia: 0.4 }, nafta: o.nafta ?? 0.35, carga: B.kg, cargaX: 0.3, sinBotones: ['tonel'], rasante: true, sinConsejo: true, salida: { x: X - (o.cerca ? 9400 : 13500), y: alto - 150, v: 104, motor: 0.8 }, menor: true, escribe: (v) => `${v} m`,
+    modo: 'bombardero', avion: 'lincoln', hora: o.hora || 'manana', tiempo: 'despejado', clima: o.clima || { nombre: 'Polígono', viento: o.viento ?? -6, turbulencia: 0.4 }, nafta: o.nafta ?? 0.35, carga: B.kg, cargaX: 0.3, sinBotones: ['tonel'], rasante: true, sinConsejo: true, salida: { x: X - (o.cerca ? 7000 : 13500), y: alto - 150, v: 104, motor: 0.8 }, menor: true, escribe: (v) => `${v} m`,
     inicio: (J) => { pueblo(J, X); J.r.hay = 1; J.mira = () => { if (J.e.p !== 1 || J.r.b || !J.a.asistido || J.a.giro) return null; const b = caeria(J, B, para, 0); return { x: b.x, y: piso(b.x) + 1, bomba: true }; }; o.empezar?.(J); }, sinc: (J) => { J.viento.golpe = null; if (J.r.b) { J.cosas.sacar(J.r.b.c); J.r.b = null; } J.a.carga = J.e.solto ? 0 : B.kg; },
     fisica: (J, p) => { J.r.C?.fisica(p); }, alSalirDe: (J) => { J.viento.golpe = null; },
     paso: (J, dt) => {
@@ -78,7 +78,7 @@ export function grande(o) {
       if (J.r.E) { J.r.E.paso(dt); if (J.r.E.t > 26 && !J.r.vio) { J.r.vio = 1; J.r.E.soltarCamara(); } }
     },
     pasos: [
-      { meta: { x: X, n: 'Blanco' }, texto: (J) => (Math.abs(J.a.y - piso(X) - alto) > 250 ? `Nivelá a ${miles(alto)} metros` : 'Nivelado y parejo'), listo: (J) => X - J.a.x < (o.cerca ? 8300 : 9800) },
+      { meta: { x: X, n: 'Blanco' }, texto: (J) => (Math.abs(J.a.y - piso(X) - alto) > 250 ? `Nivelá a ${miles(alto)} metros` : 'Nivelado y parejo'), listo: (J) => X - J.a.x < (o.cerca ? 6200 : 9800) },
       { entrar: (J) => { J.e.alt = 480; J.e.solto = false; J.sale = () => { const b = caeria(J, B, para, J.e.alt); return Math.abs(b.x - J.a.x); }; J.acciones([{ id: 'suelta', n: 'Soltar', f: (s) => { if (!s || J.e.solto || J.r.b) return; const f = caeria(J, B, para, J.e.alt); J.e.solto = true; J.a.carga = 0; const a = J.a, c = J.cosas.poner('bomba', a.x, a.y - 2.4, 0, { vuela: true, escala: 1.5, giro: a.theta }); J.r.b = { B, para, c, x: a.x, y: a.y - 2.4, vx: a.vx, vy: a.vy, t: 0, tf: f.t, par: para ? J.cosas.poner('paracaidas', a.x, a.y, 0, { vuela: true, escala: 2.2 }) : null }; J.son.golpe(0.4, 70, 0); J.camara.sacudon += 1.5; } }]); }, cada: (J) => { J.meta = J.e.solto ? { x: J.a.x + 9000 * (X > J.a.x ? -1 : 1), n: 'Escapá' } : { x: X, n: 'Blanco' }; if (!J.e.solto && J.a.x > X + 1500) J.perder('Te pasaste. Soltá cuando la marca toque el blanco'); }, texto: (J) => (J.e.solto ? '' : (() => { const f = X - J.sale() - J.a.x; return f > 40 ? `Soltá en ${miles(f)} m` : f > -220 ? '¡Soltá!' : `Ya te pasaste ${miles(-f)} m`; })()), listo: (J) => J.e.solto },
       { entrar: (J) => { J.acciones([]); }, texto: (J) => (J.r.E ? '' : `Media vuelta y a fondo, en bajada suave. ${Math.ceil(J.r.te ?? 99)} s`), cada: (J) => { if (!J.r.E && !J.r.b && J.e.tp > 1) J.perder('Volvé a la corrida'); if (!J.r.E) J.meta = { x: J.a.x + 9000 * (J.a.x < X ? -1 : 1), n: 'Escapá' }; else J.meta = null; }, listo: (J) => J.r.E && J.r.E.paso_ >= 2 && J.r.E.t > 24 && !J.a.estrellado && !J.a.roto.ala },
       ...(o.vuelve ? [aterrizar('salar')] : []),
