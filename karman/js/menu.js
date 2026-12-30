@@ -4,7 +4,8 @@ import { FLOTA } from './fisica/flota.js';
 import { LAGO_X, suelo, AGUA } from './mundo/relieve.js';
 import { ponerBarco } from './barco.js';
 import { muestra } from './cohetes.js';
-import { armar as armarCohete, rampa } from './modelos/cohetes.js';
+import { verLuna } from './luna.js';
+import { armar as armarCohete, rampa, atajadora } from './modelos/cohetes.js';
 import { fila, boton, tabla } from './hoja.js';
 import { MEDALLAS } from './bitacora.js';
 import { $, h, lim, espera, icono, ICO, miles, coma, deslizar } from './util.js';
@@ -59,10 +60,10 @@ export class Menu {
     if (this.giro === 0 || this.giro > 0) this.giro = 0; this.camara(0); await esc.preparar(a, avance); if (n !== this.pide) return;
   }
   cohete(f, d) {
-    const k = this.k, esc = k.esc(), { op, m } = muestra(f, d); k.cielo(m.hora || 'manana', m.tiempo || 'despejado'); this.co = armarCohete(op); const chico = this.co.alto < 6, base = suelo(PADX) + (chico ? 0.15 : 4.2); esc.s.add(this.co.raiz); this.pad = rampa(this.co.alto, chico); this.pad.position.set(PADX, suelo(PADX), 0); esc.s.add(this.pad); this.co.raiz.position.set(PADX, base, 0); this.lib = { alto: Math.max(3, this.co.alto), base };
+    const k = this.k, esc = k.esc(); if (f.luna) { this.lib = { luna: d.lugar }; return this.verCohete(0.02, 0); } const { op, m } = muestra(f, d); k.cielo(m.hora || 'manana', m.tiempo || 'despejado'); this.co = armarCohete(op); const chico = this.co.alto < 6, base = suelo(PADX) + (chico ? 0.15 : op.agarra || 4.2); esc.s.add(this.co.raiz); this.pad = op.agarra ? atajadora(op.agarra + 62) : rampa(this.co.alto, chico); this.pad.cerrar?.(1); this.pad.position.set(PADX, suelo(PADX), 0); esc.s.add(this.pad); this.co.raiz.position.set(PADX, base, 0); this.lib = { alto: Math.max(3, this.co.alto), base };
     for (let i = 0; i < 60; i++) { this.verCohete(0.02, 0); if (!esc.terreno.cola.length) break; }
   }
-  verCohete(dt, t) { const L = this.lib, H = L.alto, r = this.k.raiz, asp = r.offsetWidth / r.offsetHeight, dd = H * 1.75 + 3, y = L.base + H * 0.42, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), corre = Math.tan(15 * Math.PI / 180) * asp * dd * 0.14; this.k.esc().libre([PADX + sy * dd - cy * corre, y + dd * (0.03 + this.el * 0.5), cy * dd + sy * corre], [PADX - cy * corre, y, sy * corre], 30, { x: PADX, y: L.base, alto: H }, dt, 4, t); }
+  verCohete(dt, t) { if (this.lib.luna) return verLuna(this.k, this.lib.luna, this.yaw, this.el); const L = this.lib, H = L.alto, r = this.k.raiz, asp = r.offsetWidth / r.offsetHeight, dd = H * 2.35 + 2, y = L.base + H * 0.44, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), corre = Math.tan(15 * Math.PI / 180) * asp * dd * 0.14; this.k.esc().libre([PADX + sy * dd - cy * corre, y + dd * (0.03 + this.el * 0.5), cy * dd + sy * corre], [PADX - cy * corre, y, sy * corre], 30, { x: PADX, y: L.base, alto: H }, dt, 4, t); }
   // El avión a la derecha del texto, y la cámara girando despacio hasta que la toquen
   camara(dt) {
     const e = this.k.esc(), C = e.camara, r = this.k.raiz, asp = r.offsetWidth / r.offsetHeight, fov = 27, t2 = Math.tan(fov * Math.PI / 360), env = Math.max(e.modelo.p.largo || 9.8, (e.modelo.p.envergadura || e.modelo.p.punta?.[2] * 2 || 11) * 0.8), dd = env * 1.02 / (t2 * asp * 0.9) * 0.78; if (this.giro < 0) this.giro += dt; else this.yaw += dt * 0.05; if (this.v && this.giro >= 0) this.yaw = 0.35 + Math.sin(this.t * 0.12) * 0.5;
